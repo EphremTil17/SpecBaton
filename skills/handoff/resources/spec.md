@@ -1,0 +1,74 @@
+---
+id: {{id}}
+title: {{title}}
+status: draft
+round: 0
+created: {{date}}
+branch: handoff/{{id}}-{{slug}}
+base: {{base}}
+implementer:
+---
+
+# {{title}}
+
+## Goal
+
+<!-- One or two sentences: the observable outcome when this is done. -->
+
+## Context
+
+<!-- What the implementer cannot see in the code: why this change exists, prior findings, the
+files that matter. Point at files and lines instead of pasting them. -->
+
+## Invariants
+
+<!-- What must never become true, including while dependencies fail. Every invariant is covered
+by at least one acceptance case. -->
+
+- INV-1:
+
+## Decisions
+
+<!-- Choices already made. The implementer follows them; disagreement goes to the report's
+Questions, not into the code. -->
+
+-
+
+## Scope
+
+- **Change:**
+- **Do not touch:**
+- **Out of scope:**
+
+## Acceptance cases
+
+<!-- Concrete inputs and expected results. For every behaviour, include how it is attacked or how
+it fails, not only the happy path. Kinds: normal, adversarial, failure, regression. -->
+
+| ID | Kind | Given / input | Expected |
+| :-- | :-- | :-- | :-- |
+| AC-1 | normal | | |
+| AC-2 | adversarial | | |
+
+## Verification
+
+<!-- Exact commands, each with the boundary it proves (unit, integration, real dependency). The
+implementer runs all of them and reports exit codes and key output. -->
+
+```sh
+```
+
+## Implementer contract
+
+1. Work only on branch `{{branch}}`, in a separate worktree created from `{{base}}`. Never edit a
+   checkout that is deployed or in use.
+2. Change only what **Scope** allows. Do not deploy, restart services, push, or publish anything.
+3. Make every acceptance case pass and run every **Verification** command.
+4. Append a round to `report.md` next to this file: every acceptance case with `pass`, `fail`,
+   `mock-only` or `not-run` and the command and output that show it; deviations from this spec;
+   what you could not verify; questions.
+5. Never report a case as passing without that evidence.
+6. If a Decision looks wrong or this spec contradicts the code, stop and say so under Questions
+   instead of improvising. Do not edit this spec except its `status` and `round`.
+7. Commit your work on the branch (local commits only; never push), then set
+   `status: in-review`.

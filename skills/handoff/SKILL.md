@@ -1,0 +1,90 @@
+---
+name: handoff
+description: Runs spec-driven delegation between two agents. An orchestrator writes a handoff spec (goal, invariants, fixed decisions, scope, adversarial acceptance cases, verification commands); an implementer executes it and reports evidence per case; the orchestrator reviews and either accepts or requests changes, round by round. Use when delegating coding work to another agent or model, when asked to implement or review a handoff spec (files under `.agents/handoffs/`), or when the user mentions a handoff, a spec sheet, or spec-driven delegation.
+---
+
+# Handoff
+
+One agent decides what must be true; another writes the code; neither trusts the other's word.
+Every change is a folder under `.agents/handoffs/` in the project:
+
+```text
+.agents/handoffs/0003-gateway-admin-block/
+  spec.md     orchestrator: the contract (frontmatter holds status and round)
+  report.md   implementer: one section per round, evidence for every acceptance case
+  review.md   orchestrator: one section per round, findings and verdict
+```
+
+The spec is self-contained. It carries its own implementer contract, so any agent in any tool can
+execute it from a single message, with or without this skill installed.
+
+## Pick your role
+
+| You are asked to… | Role | Read |
+| :-- | :-- | :-- |
+| orchestrate: delegate, dispatch, review (start here) | orchestrator | `references/orchestrating.md` |
+| write a spec, plan work for another agent | orchestrator | `references/writing-specs.md` |
+| implement a handoff / `spec.md` | implementer | `references/implementing.md` |
+| review what an agent delivered against a spec | orchestrator | `references/reviewing.md` |
+| send a handoff to another agent (manual, or `agy` in tmux) | orchestrator | `references/dispatch.md` |
+
+Read the reference for your role before you start. Each is short. An orchestrator new to this
+skill reads `references/orchestrating.md` first: it holds the working method, the costs and the
+implementer setup learned so far, so a new session can pick up where the last one left off.
+
+## Lifecycle
+
+```text
+draft → ready → implementing → in-review → accepted → closed
+                     ↑              ↓
+                     └── changes-requested
+```
+
+- The orchestrator moves `draft → ready`, `in-review → changes-requested | accepted`, `accepted → closed`.
+- The implementer moves `ready | changes-requested → implementing` (this starts a new round) and `implementing → in-review`.
+- `accepted` means the diff is approved. Merging, deploying and verifying the live system stay with
+  the orchestrator or the human, never the implementer.
+
+## Commands
+
+`scripts/handoff.py` uses only the Python standard library. Run it from anywhere inside the project.
+
+```sh
+H=~/.agents/skills/handoff/scripts/handoff.py
+python3 $H new "Block admin paths on the gateway"   # creates 000N-slug/spec.md from the template
+python3 $H new --audit "Gateway security audit"      # security-review template: authorization, rules of engagement, findings
+python3 $H check 3                                   # lint the spec (and the latest report round)
+python3 $H status 3 ready                            # validated status change
+python3 $H brief 3                                   # message to paste into the implementing agent
+python3 $H brief 3 --role reviewer                   # message for an independent reviewing agent
+python3 $H round 3 report                            # append a report round skeleton (implementer)
+python3 $H round 3 review                            # append a review round skeleton (orchestrator)
+python3 $H list                                      # all handoffs with status and round
+python3 $H stats                                     # review findings per implementer and category
+python3 $H lesson add 3 "…" --finding R1-2         # record a lesson (--for orchestrator, --model)
+python3 $H lesson seen A1 3 --finding R1-2          # a known lesson recurred: count it, no duplicate
+python3 $H lesson list [3]                          # lessons that apply to handoff 3, or all
+```
+
+Fill in the spec's `implementer:` field (`model / tool / effort`) and give every review finding a
+category: `stats` turns them into the evidence for per-model profiles.
+
+IDs accept `3`, `0003`, `0003-gateway-admin-block`, or a unique part of the slug.
+`HANDOFF_DIR` overrides the location (default: `<git root>/.agents/handoffs`).
+
+## Rules that hold in every role
+
+1. **Evidence or it did not happen.** A case passes only with the command and the observed output
+   that show it. Mock-only and not-run are reported as such, never as passing.
+2. **The spec changes only through the orchestrator.** An implementer who disagrees writes a
+   question in the report and stops; it does not edit Decisions or acceptance cases.
+3. **Every review finding the spec should have caught becomes a new acceptance case**, so the
+   next round, and every later regression, is tested for it.
+4. **Implementation happens on the handoff's branch in a separate worktree**, never in a checkout
+   that is deployed or in use.
+5. **Delegate only what is worth a spec.** If writing the spec costs about as much as writing the
+   change, the orchestrator does it directly.
+
+6. **Every review ends in lessons.** A finding that would recur becomes a lesson (or raises the
+   count of an existing one). `brief` hands implementer lessons to every later implementer;
+   orchestrator lessons are read before writing a spec. Lessons are global, in `lessons/`.
