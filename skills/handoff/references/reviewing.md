@@ -86,3 +86,13 @@ A lesson already in the brief that still recurs is a limit of the model, not a s
 lists recurring lessons; several of them for one model are the signal to change models, not to
 add more lessons. Keep each section to about 25 lessons by merging and retiring old ones, so
 briefs stay short.
+
+## Audit reviews
+
+- Re-verify every finding rated medium or higher yourself, in your own throwaway resources, and
+  every claim about how a real dependency behaves (Postgres, systemd, Compose, a parser), whatever
+  its severity: those claims were wrong more often than any other kind.
+- Set the final severity yourself; note where it differs from the auditor's.
+- Issues you find that the auditor missed go under their own heading as `O-n`, with the same
+  fields as a finding. They are findings about the system; if the spec asked about that area, the
+  miss is also a `missed-bypass` against the implementer.

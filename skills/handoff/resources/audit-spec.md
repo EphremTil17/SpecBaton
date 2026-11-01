@@ -21,8 +21,8 @@ This system is a private, self-hosted project owned and operated by the person w
 this review. You are performing an authorized, defensive security review of its source code and
 configuration on the owner's own machine, so that weaknesses are found and fixed before anyone else
 finds them. Writing proof-of-concept inputs and requests is expected and in scope: against
-throwaway copies freely, and against the running system read-only with the audit credentials
-provided, as the Rules of engagement describe. No third-party system is in scope: do not send
+throwaway copies freely, and against the running system only as far as the Rules of engagement
+allow. No third-party system is in scope: do not send
 traffic to external services, and do not copy secrets into your report.
 
 ## Goal
@@ -66,9 +66,12 @@ model plus anything specific here. -->
   real value, secrets shown as `<set, N chars>`) and any non-secret file freely. Do not open files
   holding secret values (`.env`, credential, token and key files): everything you read leaves this
   machine, and a test credential exercises the same code as a real one.
-- **Live system, read-only:** you may probe the running deployment without changing it (requests
-  using the audit credentials provided below, status and inspect commands, reading logs). Never
-  start, stop, restart or reconfigure it, and never edit its state or generated files.
+- **Live system:** by default, nothing. If this audit allows live probing, list here exactly which
+  read-only commands and which audit credentials. Never start, stop, restart or reconfigure it,
+  never inspect its environment, and never edit its state or generated files.
+- **Environment:** set `TMPDIR` to your scratch directory. Name every container, network and
+  volume you create with the prefix given here, and publish ports on `127.0.0.1` only. Remove
+  only what you created, by exact name (`docker rm -v`); never sweep a shared directory.
 - **Anything destructive or state-changing** (restarts, crashes, floods, corrupt files, failing
   dependencies) happens only on throwaway copies you create: containers, temp directories,
   extracted sources.
@@ -107,9 +110,10 @@ Rate by the realistic exploit path: name the attacker, what they must already ha
 
 1. Read **Authorization** and **Rules of engagement** first. This is an authorized, defensive
    review of the owner's own system.
-2. Change no code. Work from branch `{{branch}}` (created from `{{base}}`) only to read and run
-   tests; write nothing but `report.md` and your own scratch directory.
-3. Answer every acceptance case with evidence in `report.md`.
+2. Change no code. Work only in the material **Scope** names (an exported snapshot, or a worktree at
+   `{{base}}`); write nothing but `report.md` and your own scratch directory.
+3. Answer every acceptance case with evidence in `report.md`. Its result is `answered` (no issue,
+   with the evidence), `finding` (with the finding IDs) or `not-answered` (with the reason).
 4. Report each finding under a `### Findings` heading as `#### F-n [severity] title` with:
    attacker, entry point, steps to reproduce, observed result, impact, confirmed or plausible, and
    the smallest fix you would suggest. Severity follows the **Severity** table above.

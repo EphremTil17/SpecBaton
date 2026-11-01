@@ -54,10 +54,13 @@ When delegation is not paying off, tell the user plainly.
    - Run `check`, then `status ready`, then dispatch as `dispatch.md` describes.
    - **Default:** Gemini 4 Hydrogen High in `agy` auto mode, inside a named tmux session. Always
      give the user the attach command.
-   - **Trust prompt:** the first run in a new folder stops at agy's "trust this folder" prompt. You
-     cannot answer it: Claude Code's auto mode blocks approving another agent's permission prompts
-     as undermining oversight. Ask the user to run `tmux attach -t handoff-<id>`, confirm, and
-     detach with `Ctrl-b d`.
+   - **Trust prompt:** launch agy from `~/.cache/specbaton/workspace` and pass the worktree or
+     snapshot with `--add-dir`, as `dispatch.md` shows. That folder is trusted once and then never
+     prompts again. If it is not yet in `trustedWorkspaces`, the first run stops at agy's "trust
+     this folder" prompt. You cannot answer it (Claude Code's auto mode blocks approving another
+     agent's permission prompts), so ask the user to attach, confirm, and detach with `Ctrl-b d`.
+   - **`HANDOFF_DIR`:** export it when the workspace is outside the project's git repository; the
+     brief then prints every command with it.
 5. **Wait in the background.** Run this with `run_in_background: true`. You are notified when it
    exits, and it costs no turns meanwhile:
 
@@ -137,7 +140,31 @@ The user confirmed this style works (after the first calibration audit). Keep to
 - **Questions go in its report.** If the spec is wrong, fix the spec (you own it) and send a new
   brief; do not let the implementer improvise.
 
-## 6. The user's standing preferences
+## 6. Running audits in parallel
+
+A wave of audits (one per section of the code) works well with one fresh Claude Opus orchestrator
+per handoff, each spawned as a background subagent with a written brief, while you prepare and
+merge.
+
+- **Before spawning:**
+  - create every handoff yourself (numbering is not safe to run concurrently);
+  - export one shared snapshot, with a redacted configuration of the live system and a list of
+    known issues;
+  - record one baseline of the live system.
+- **Isolation:** give each handoff its own container prefix, port range, `TMPDIR` and scratch
+  directory. Parallel auditors share `/tmp` and the Docker daemon.
+- **Lessons:** subagents propose them in their final message and you record them afterwards. The
+  lessons files are not safe to write concurrently.
+- **Waiting, for subagents too:** a background `until` loop with `run_in_background: true` and its
+  completion notification. Foreground loops are moved to the background after about 3 minutes
+  anyway.
+- **After the wave:**
+  - compare the live system with the baseline yourself;
+  - look for leftovers: `docker ps -a`, networks, `docker volume ls -f dangling=true`;
+  - merge the findings into one ranked list, resolving severity where two audits found the same
+    issue.
+
+## 7. The user's standing preferences
 
 - **Implementer setup:** the user chose Gemini 4 Hydrogen High in `agy` auto mode, with
   `"toolPermission": "always-proceed"` in `~/.gemini/antigravity-cli/settings.json`. They rejected

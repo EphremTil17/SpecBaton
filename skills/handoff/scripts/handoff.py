@@ -50,6 +50,8 @@ REQUIRED_SECTIONS = (
 AUDIT_SECTIONS = ("Authorization", "Rules of engagement")
 AC_KINDS = {"normal", "adversarial", "failure", "regression"}
 AC_RESULTS = {"pass", "fail", "mock-only", "not-run"}
+# An audit case is a question: it is answered (no issue), answered with a finding, or not answered.
+AUDIT_RESULTS = {"answered", "finding", "not-answered"}
 FOLDER_RE = re.compile(r"^(\d{4})-[a-z0-9-]+$")
 ROUND_RE = re.compile(r"^## Round (\d+)\b", re.MULTILINE)
 
@@ -257,12 +259,14 @@ def check_report(folder: Path, meta: dict[str, str], body: str) -> list[str]:
     if expects_report and str(number) != meta.get("round"):
         errors.append(f"report's latest round is {number}, spec is at round {meta.get('round')}")
     reported = {row[0]: row for row in table_rows(text, "AC-")}
+    # Audits written before AUDIT_RESULTS existed used pass/fail; both stay valid.
+    allowed = AC_RESULTS | AUDIT_RESULTS if meta.get("kind") == "audit" else AC_RESULTS
     for case in acceptance_cases(body):
         row = reported.get(case[0])
         if row is None:
             errors.append(f"report round {number} does not cover {case[0]}")
-        elif len(row) < 3 or row[1] not in AC_RESULTS:
-            errors.append(f"{case[0]} result must be one of {', '.join(sorted(AC_RESULTS))}")
+        elif len(row) < 3 or row[1] not in allowed:
+            errors.append(f"{case[0]} result must be one of {', '.join(sorted(allowed))}")
         elif not row[2]:
             errors.append(f"{case[0]} has no evidence (command and observed output)")
     return errors
@@ -276,10 +280,17 @@ def unproven_cases(folder: Path) -> list[str]:
     latest = latest_round(strip_comments(path.read_text(encoding="utf-8")))
     if latest is None:
         return []
+    meta, _ = read_spec(folder)
+    # In an audit, a finding is an answer; only an unanswered or untested question is unproven.
+    open_results = (
+        {"not-answered", "not-run", "mock-only"}
+        if meta.get("kind") == "audit"
+        else AC_RESULTS - {"pass"}
+    )
     return [
         f"{row[0]} {row[1]}"
         for row in table_rows(latest[1], "AC-")
-        if len(row) > 1 and row[1] in AC_RESULTS - {"pass"}
+        if len(row) > 1 and row[1] in open_results
     ]
 
 
@@ -391,11 +402,14 @@ def cmd_round(args: argparse.Namespace) -> int:
 
 
 def cmd_brief(args: argparse.Namespace) -> int:
-    folder = resolve(handoff_root(), args.id)
+    root = handoff_root()
+    folder = resolve(root, args.id)
     meta, _ = read_spec(folder)
     spec, report, review = folder / "spec.md", folder / "report.md", folder / "review.md"
     title, number = meta.get("title", folder.name), folder.name[:4]
-    run = f"python3 {SCRIPT}"
+    # Name the handoff folder explicitly, so the commands work from any directory: an audit
+    # workspace is often a snapshot outside the repository, where git cannot find it.
+    run = f"HANDOFF_DIR={root} python3 {SCRIPT}"
     if args.role == "reviewer":
         text = f"""\
 You are reviewing handoff {number}: {title}.

@@ -15,22 +15,36 @@ Interactive, in auto mode, inside a named tmux session the human can attach to:
 
 ```sh
 H=~/.agents/skills/handoff/scripts/handoff.py
-cd <worktree>                                   # the orchestrator creates it first
+export HANDOFF_DIR=<project>/.agents/handoffs      # brief and the implementer's calls find it
+cd ~/.cache/specbaton/workspace                     # the one folder agy trusts (see below)
 tmux new-session -d -s handoff-<id> -x 200 -y 50 \
-  "agy -i \"\$(python3 $H brief <id>)\" --model gemini-4-hydrogen-high --mode auto"
+  "agy -i \"\$(python3 $H brief <id>)\" --model gemini-4-hydrogen-high --mode auto \
+   --add-dir <worktree or snapshot> --add-dir $HANDOFF_DIR/<folder> \
+   --add-dir \"\$(readlink -f ~/.agents/skills/handoff)\""
 ```
+
+**Start agy from one fixed folder.** agy's trust prompt is per exact folder: it is stored in
+`trustedWorkspaces` in `~/.gemini/antigravity-cli/settings.json`, and subfolders of a trusted
+folder are not covered (verified). Folders passed with `--add-dir` never prompt. So always launch
+from `~/.cache/specbaton/workspace`, which the user trusts once, and pass the worktree or snapshot
+with `--add-dir`. The spec names the worktree's absolute path, so the implementer works there.
+The orchestrator cannot answer the trust prompt itself. To check whether a folder is trusted, read
+`trustedWorkspaces`; do not grep the tmux pane, because its scrollback keeps the old prompt text
+after it was answered.
 
 - Paths outside the workspace: agy asks before touching files outside the folder it started in.
   Pass each extra folder up front with `--add-dir`, typically the handoff folder (when the
   workspace is a snapshot or scratch folder) and the skill itself:
   `--add-dir "$(readlink -f ~/.agents/skills/handoff)"`.
 - Watch: `tmux attach -t handoff-<id>` (read-only: `tmux attach -r -t handoff-<id>`; detach with
-  `Ctrl-b d`). A new worktree triggers agy's one-time "trust this folder" prompt; confirm it there,
-  or add the worktrees' parent folder to `trustedWorkspaces` in `~/.gemini/antigravity-cli/settings.json`.
+  `Ctrl-b d`).
 - Done: the implementer sets `status: in-review`. The orchestrator waits for that in the spec
   frontmatter rather than for the session to exit (interactive sessions stay open).
 - Next round: send the new brief into the same session so the model keeps its context:
-  `tmux send-keys -t handoff-<id> "$(python3 $H brief <id>)" Enter`.
+  flatten it to one line, send it literally, then press Enter, because newlines would submit it in
+  pieces: `tmux send-keys -t handoff-<id> -l "$(python3 $H brief <id> | tr '\n' ' ')"` and then
+  `tmux send-keys -t handoff-<id> Enter`. A message sent while agy is busy is queued until you press
+  alt+m: `tmux send-keys -t handoff-<id> M-m`.
 - Finish: `tmux kill-session -t handoff-<id>`.
 
 Unattended alternative (no live view): `agy -p "<brief>" --model … --mode auto --output-format json`
