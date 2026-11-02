@@ -17,7 +17,7 @@ Interactive, in auto mode, inside a named tmux session the human can attach to:
 H=~/.agents/skills/handoff/scripts/handoff.py
 export HANDOFF_DIR=<project>/.agents/handoffs      # brief and the implementer's calls find it
 cd ~/.cache/specbaton/workspace                     # the one folder agy trusts (see below)
-tmux new-session -d -s handoff-<id> -x 200 -y 50 \
+tmux new-session -d -s handoff-<id> -x 200 -y 50 -e HANDOFF_DIR="$HANDOFF_DIR" \
   "agy -i \"\$(python3 $H brief <id>)\" --model gemini-4-hydrogen-high --mode auto \
    --add-dir <worktree or snapshot> --add-dir $HANDOFF_DIR/<folder> \
    --add-dir \"\$(readlink -f ~/.agents/skills/handoff)\""
@@ -28,9 +28,14 @@ tmux new-session -d -s handoff-<id> -x 200 -y 50 \
 folder are not covered (verified). Folders passed with `--add-dir` never prompt. So always launch
 from `~/.cache/specbaton/workspace`, which the user trusts once, and pass the worktree or snapshot
 with `--add-dir`. The spec names the worktree's absolute path, so the implementer works there.
-The orchestrator cannot answer the trust prompt itself. When the first run stops at that
-prompt, agy drops the `-i` brief once the user confirms (verified on agy 1.5.9): check the pane,
-and if it shows an empty prompt, send the brief again as described under "Next round". To
+`tmux new-session` runs the command with the tmux server's environment, not the caller's, so an
+exported `HANDOFF_DIR` is lost when a server is already running; pass it with `-e` as above.
+
+The orchestrator cannot answer the trust prompt itself. agy can drop the `-i` brief on any
+launch: after the user answers the trust prompt (verified on agy 1.5.9), or when a "what's new"
+banner appears, even in a trusted folder (seen in three of four wave-2 dispatches). Within about
+90 seconds, check that the spec shows `status: implementing`. If the pane shows the banner,
+send Escape; if it shows an empty prompt, send the brief again as described under "Next round". To
 check whether a folder is trusted, read `trustedWorkspaces`; do not grep the tmux pane, because
 its scrollback keeps the old prompt text after it was answered.
 

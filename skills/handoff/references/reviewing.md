@@ -19,6 +19,14 @@ re-run what matters yourself.
    listed, claims in docs or comments that the code does not back.
 6. **Check what the diff touched outside Scope,** and whether the work happened in the right place
    (branch and worktree, not a deployed checkout).
+7. **Mutation-test security fixes:** undo one fix at a time in a scratch worktree and check that
+   the kill names the test aimed at that fix. Run it twice, with the default suite alone and with
+   the opt-in suites: a guard covered only by an opt-in test looks fine in the combined run.
+
+A battery of your own, written before dispatch and run once on the base to see it fail, gives an
+independent pass/fail list for review at little cost (0011). Stop long opt-in runs through their
+task or by exact PID, never with `pkill -f` on a pattern: it can kill your own shell and skip the
+fixtures' cleanup (0008).
 
 ## Findings
 
@@ -57,7 +65,9 @@ For every finding the spec should have caught, add an acceptance case to the spe
 ## Verdict
 
 - Findings remain: `handoff status <id> changes-requested`, then send `handoff brief <id>` again.
-  The brief tells the implementer to address the latest review.
+  The brief tells the implementer to address the latest review. Do not run `handoff check`
+  between adding the new acceptance cases and the next report: it fails because the last report
+  does not cover them yet.
 - No findings: `handoff status <id> accepted`. Merging, deploying and verifying the result on the
   live system are separate steps the orchestrator or the human performs; record them in the review
   round's notes, then `handoff status <id> closed`.

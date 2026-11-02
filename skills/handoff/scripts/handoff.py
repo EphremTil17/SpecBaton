@@ -129,7 +129,7 @@ def split_frontmatter(text: str) -> tuple[dict[str, str], str]:
     if end < 0:
         raise HandoffError("spec.md frontmatter is not closed.")
     meta: dict[str, str] = {}
-    for line in text[4:end].splitlines():
+    for line in text[4:end].split("\n"):
         if ":" in line:
             key, value = line.split(":", 1)
             meta[key.strip()] = value.strip()
@@ -155,7 +155,7 @@ def sections(body: str) -> dict[str, str]:
 
 def table_rows(text: str, prefix: str) -> list[list[str]]:
     rows = []
-    for line in text.splitlines():
+    for line in text.split("\n"):
         line = line.strip()
         if line.startswith("|") and line[1:].strip().startswith(prefix):
             rows.append([cell.strip() for cell in line.strip("|").split("|")])
@@ -205,7 +205,7 @@ def check_spec(meta: dict[str, str], body: str) -> list[str]:
         content = found.get(name, "")
         meaningful = [
             line
-            for line in content.splitlines()
+            for line in content.split("\n")
             if line.strip() not in {"", "-", "```", "```sh"}
             and not re.fullmatch(r"-\s*(\*\*[^*]+:\*\*|INV-\d+:)\s*", line.strip())
         ]
@@ -232,7 +232,7 @@ def check_spec(meta: dict[str, str], body: str) -> list[str]:
         errors.append("no adversarial or failure case: say how this breaks, not only how it works")
     verification = found.get("Verification", "")
     commands = re.findall(r"```[a-z]*\n(.*?)```", verification, flags=re.DOTALL)
-    if not any(line.strip() for block in commands for line in block.splitlines()):
+    if not any(line.strip() for block in commands for line in block.split("\n")):
         errors.append("## Verification has no command in a code block")
     return errors
 
