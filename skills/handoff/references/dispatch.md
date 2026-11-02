@@ -28,9 +28,11 @@ tmux new-session -d -s handoff-<id> -x 200 -y 50 \
 folder are not covered (verified). Folders passed with `--add-dir` never prompt. So always launch
 from `~/.cache/specbaton/workspace`, which the user trusts once, and pass the worktree or snapshot
 with `--add-dir`. The spec names the worktree's absolute path, so the implementer works there.
-The orchestrator cannot answer the trust prompt itself. To check whether a folder is trusted, read
-`trustedWorkspaces`; do not grep the tmux pane, because its scrollback keeps the old prompt text
-after it was answered.
+The orchestrator cannot answer the trust prompt itself. When the first run stops at that
+prompt, agy drops the `-i` brief once the user confirms (verified on agy 1.5.9): check the pane,
+and if it shows an empty prompt, send the brief again as described under "Next round". To
+check whether a folder is trusted, read `trustedWorkspaces`; do not grep the tmux pane, because
+its scrollback keeps the old prompt text after it was answered.
 
 - Paths outside the workspace: agy asks before touching files outside the folder it started in.
   Pass each extra folder up front with `--add-dir`, typically the handoff folder (when the
