@@ -173,5 +173,19 @@ merge.
 - **Visibility:** the user wants to watch the work. Always use a named tmux session and tell them
   how to attach.
 - **Cost:** the user cares about token cost and wants honest accounting of whether delegation pays.
+- **The implementer's quota: observe, never constrain.** agy has 5-hour and weekly usage limits.
+  The user wants no constraints on the implementer's work to save quota, only a check before
+  each dispatch:
+  - Run `cd ~/.cache/specbaton/workspace && agy -p "/usage"`. It is a local command that uses no
+    model quota, and prints remaining percentages and reset times (UTC) for the 5-hour and
+    weekly windows per model family.
+  - Also run `agy -p "/credits"`: credits are a separate prepaid pool beyond the plan quota.
+    With 0 credits (the user's state on 2026-11-16), the 5-hour figure is a hard ceiling, and a
+    round that runs past it stops mid-handoff until the reset.
+  - If too little remains, do not start the round at all. Report back, or wait until the reset
+    and check again; never dispatch a cut-down version.
+  - **Yardstick (wave 3, measured):** three parallel handoffs of two rounds used about 63% of the
+    Gemini 5-hour window, about 21% each. Treat about 25% remaining as enough for a round 1 and
+    15% for a round 2.
 - **Your share of the work:** judgment, specs, orchestration and review. The implementer writes
   the code.

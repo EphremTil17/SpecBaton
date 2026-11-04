@@ -22,6 +22,9 @@ re-run what matters yourself.
 7. **Mutation-test security fixes:** undo one fix at a time in a scratch worktree and check that
    the kill names the test aimed at that fix. Run it twice, with the default suite alone and with
    the opt-in suites: a guard covered only by an opt-in test looks fine in the combined run.
+   A mutated copy put first on `PYTHONPATH` reaches child processes too, but not tests that read
+   `<repo>/src` directly; mutate in place in the scratch worktree, or label those survivors as
+   harness artifacts. Set `PYTHONDONTWRITEBYTECODE=1` so stale bytecode cannot mask a mutant.
 
 A battery of your own, written before dispatch and run once on the base to see it fail, gives an
 independent pass/fail list for review at little cost (0011). Stop long opt-in runs through their

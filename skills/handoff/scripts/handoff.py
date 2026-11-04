@@ -534,7 +534,15 @@ def applicable_lessons(meta: dict[str, str], audience: str) -> list[tuple[str, s
 
 
 def lesson_ref(folder: Path, finding: str | None) -> str:
-    project = Path(_git("rev-parse", "--show-toplevel") or folder.parent).name
+    # The handoff folder names its project (<project>/.agents/handoffs/<id>); the current
+    # directory does not, since a linked worktree's toplevel is the worktree's own folder.
+    handoffs = folder.resolve().parent
+    if handoffs.name == "handoffs" and handoffs.parent.name == ".agents":
+        project = handoffs.parent.parent.name
+    else:
+        common = _git("rev-parse", "--path-format=absolute", "--git-common-dir")
+        top = Path(common).parent if common and Path(common).name == ".git" else None
+        project = (top or Path(_git("rev-parse", "--show-toplevel") or folder.parent)).name
     return f"{project}#{folder.name[:4]}" + (f"/{finding}" if finding else "")
 
 
