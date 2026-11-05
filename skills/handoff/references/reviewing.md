@@ -25,11 +25,15 @@ re-run what matters yourself.
    A mutated copy put first on `PYTHONPATH` reaches child processes too, but not tests that read
    `<repo>/src` directly; mutate in place in the scratch worktree, or label those survivors as
    harness artifacts. Set `PYTHONDONTWRITEBYTECODE=1` so stale bytecode cannot mask a mutant.
+   A fast recipe: one detached worktree per mutant, mutated in place, five at a time,
+   each with its own short `TMPDIR`; 20 full-suite runs took about 7 minutes.
+   For systemd claims, prefer transient `systemd-run --user` units under your prefix: they need
+   no daemon-reload, unlike installing unit files.
 
 A battery of your own, written before dispatch and run once on the base to see it fail, gives an
-independent pass/fail list for review at little cost (0011). Stop long opt-in runs through their
+independent pass/fail list for review at little cost. Stop long opt-in runs through their
 task or by exact PID, never with `pkill -f` on a pattern: it can kill your own shell and skip the
-fixtures' cleanup (0008).
+fixtures' cleanup.
 
 ## Findings
 
@@ -75,30 +79,54 @@ For every finding the spec should have caught, add an acceptance case to the spe
   live system are separate steps the orchestrator or the human performs; record them in the review
   round's notes, then `handoff status <id> closed`.
 
-## Lessons
+## Lessons and project knowledge
 
-Lessons turn review findings into instructions every later implementer receives in its brief.
-They are global: they live in the skill's `lessons/` folder, not in the project.
+A review produces two kinds of durable knowledge. Keep them apart: they live in different places
+and serve different purposes.
 
-After the findings, decide for each one:
+| | Lessons | Project knowledge |
+| :-- | :-- | :-- |
+| What | how a model tends to behave in a domain | how this project actually behaves |
+| Example | "every test must be able to fail" | "`start` does not restart a running watchdog" |
+| Where | the skill's `lessons/` (global) | `<project>/.agents/handoffs/knowledge.md` |
+| Reaches | every later handoff in the same domains, via `brief` | every handoff in this project, via `brief` |
 
-1. **Would it recur on a different handoff?** If it is a one-off, write `Lesson: none`.
+**Lessons.** Treat a lesson as an experiment on the model. For each finding:
+
+1. **Is it about the model or about this project?** A wrong guess about how this project's
+   deploy, test switch or dependency works is project knowledge: add it to `knowledge.md`, with
+   the handoff number and a `file:line` or command. It is a lesson only if the same mistake
+   would be likely in another project of the same domain.
 2. **Is it already a lesson?** Run `lesson list <id>`. If so, `lesson seen <lesson-id> <id>
-   --finding R1-2`; do not add a duplicate.
-3. **Otherwise add it**, phrased as a one-line instruction:
-   - `lesson add <id> "…" --finding R1-2` for implementer behaviour in this kind of work
-     (implement or audit, taken from the spec);
-   - `--for orchestrator` for spec gaps: what the next spec must say;
-   - `--model` only for behaviour specific to the implementing model, to its file in
-     `lessons/models/`. Keep that file's **Profile** section current too: strengths, weaknesses,
-     setup notes.
+   --finding R1-2`; never add a duplicate. `seen` detects on its own whether this handoff's brief
+   carried the lesson (`brief` records what it sent) and counts that separately.
+3. **Otherwise add it** with `lesson add <id> "…" --domains <list> --finding R1-2`:
+   - **Write the pattern, not the incident.** One sentence that would make sense in any project
+     of the domain, plus at most a short generic example. No project names, commands, paths,
+     ports or handoff numbers in the text; the provenance tag records where it came from.
+   - **Domains:** `general` for every handoff of its kind, otherwise one or more of `security`,
+     `backend`, `frontend`, `infrastructure`, `data`. A spec's `domains:` decides which lessons
+     its brief carries, so tag narrowly: a lesson in the wrong domain is noise in every brief.
+   - `--for orchestrator` for spec gaps: what the next spec must say.
+   - `--model` only for behaviour specific to one model, to its file in `lessons/models/`.
+4. **Merge before you add.** When a finding is another facet of an existing lesson, widen that
+   lesson's text and count it as seen; when two lessons describe one pattern, merge them and
+   list the retired IDs on the file's "Merged …" line, so their numbers are never reused.
 
-Also read the report's "Lessons proposed": adopt the good ones, in your own words.
+Also read the report's "Lessons proposed": adopt the good ones, in your own words, and move the
+ones about the project into `knowledge.md`.
 
-A lesson already in the brief that still recurs is a limit of the model, not a slip. `stats`
-lists recurring lessons; several of them for one model are the signal to change models, not to
-add more lessons. Keep each section to about 25 lessons by merging and retiring old ones, so
-briefs stay short.
+**When a lesson stops helping.** The value of a lesson is that the mistake stops once the model
+is told. `stats` shows each lesson's recurrences and how many happened while the lesson was in
+the brief. A lesson that recurs twice or more while briefed has reached diminishing returns: the
+model does it anyway. Record it as a limit in that model's **Profile**, compensate for it in
+specs and review (ask for the specific case, mutation-test for it), and stop adding variants of
+it. Several limits in one model are the signal to weigh a different model for that kind of work.
+Keep the Profile current: strengths, weaknesses, limits, setup notes.
+
+**Project knowledge.** Add a fact to `knowledge.md` whenever the implementer, the auditor or you
+needed something about the project that the code does not make obvious. Fix or delete facts that
+a change made false, in that same change.
 
 ## Audit reviews
 

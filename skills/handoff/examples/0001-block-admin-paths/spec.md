@@ -6,6 +6,8 @@ round: 0
 created: 2026-11-12
 branch: handoff/0001-block-admin-paths
 base: c6a0f68
+implementer:
+domains: security, infrastructure
 ---
 
 # Block admin and pairing paths on the public gateway

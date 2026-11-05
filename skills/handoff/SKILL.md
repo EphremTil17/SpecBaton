@@ -61,13 +61,15 @@ python3 $H round 3 report                            # append a report round ske
 python3 $H round 3 review                            # append a review round skeleton (orchestrator)
 python3 $H list                                      # all handoffs with status and round
 python3 $H stats                                     # review findings per implementer and category
-python3 $H lesson add 3 "…" --finding R1-2         # record a lesson (--for orchestrator, --model)
+python3 $H lesson add 3 "…" --domains backend --finding R1-2  # a model-behaviour lesson (--for orchestrator, --model)
 python3 $H lesson seen A1 3 --finding R1-2          # a known lesson recurred: count it, no duplicate
 python3 $H lesson list [3]                          # lessons that apply to handoff 3, or all
 ```
 
-Fill in the spec's `implementer:` field (`model / tool / effort`) and give every review finding a
-category: `stats` turns them into the evidence for per-model profiles.
+Fill in the spec's `implementer:` field (`model / tool / effort`) and its `domains:` (`security`,
+`backend`, `frontend`, `infrastructure`, `data`), and give every review finding a category:
+`brief` sends only the lessons for those domains, and `stats` turns findings into the evidence
+for per-model profiles.
 
 IDs accept `3`, `0003`, `0003-gateway-admin-block`, or a unique part of the slug.
 `HANDOFF_DIR` overrides the location (default: `<git root>/.agents/handoffs`).
@@ -85,6 +87,11 @@ IDs accept `3`, `0003`, `0003-gateway-admin-block`, or a unique part of the slug
 5. **Delegate only what is worth a spec.** If writing the spec costs about as much as writing the
    change, the orchestrator does it directly.
 
-6. **Every review ends in lessons.** A finding that would recur becomes a lesson (or raises the
-   count of an existing one). `brief` hands implementer lessons to every later implementer;
-   orchestrator lessons are read before writing a spec. Lessons are global, in `lessons/`.
+6. **Every review ends in lessons and project knowledge, kept apart.**
+   - A **lesson** is a pattern of model behaviour that would recur in any project of its domain.
+     It lives with the skill, in `lessons/`, tagged with domains; `brief` hands each implementer
+     the lessons for its spec's domains, and orchestrators read them before writing a spec. A
+     lesson that keeps recurring while briefed is a limit of the model, recorded in its Profile.
+   - **Project knowledge** is how one project actually behaves, the facts an agent could miss
+     while investigating. It lives in that project, in `.agents/handoffs/knowledge.md`, and
+     `brief` tells every agent on the project to read it first.

@@ -33,15 +33,18 @@ When delegation is not paying off, tell the user plainly.
 
 ## 2. The cycle
 
-1. **Read the lessons.**
-   - `handoff.py lesson list` shows the lessons.
+1. **Read the lessons and the project's knowledge base.**
+   - `handoff.py lesson list <id>` shows the lessons for the spec's kind and domains.
    - Apply every "For orchestrators" lesson for this kind of work and this implementer.
-   - Read the implementer's **Profile** in `lessons/models/<model>.md`.
+   - Read the implementer's **Profile** in `lessons/models/<model>.md`, including its limits.
    - The implementer lessons reach the implementer through `brief`; do not repeat them in the spec.
+   - Read `<project>/.agents/handoffs/knowledge.md`: what earlier handoffs learned about this
+     project. `brief` points the implementer at it too.
 2. **Create the spec.**
    - Run `new "<title>"`, or `new --audit "<title>"` for a security review, then write the spec
      following `writing-specs.md` and section 3 below.
    - Set `implementer:` (`model / tool / effort`). Model lessons and `stats` key on it.
+   - Set `domains:`. `brief` sends only the lessons for those domains.
 3. **Prepare the workspace.**
    - **Change:** create a worktree on the handoff branch from `base`. Never use a deployed or
      in-use checkout.
@@ -83,7 +86,9 @@ When delegation is not paying off, tell the user plainly.
      - Set the final severities yourself.
 7. **Record the verdict and lessons.**
    - Write `review.md`, then run `status accepted` or `status changes-requested`.
-   - Record lessons with `lesson add` or `lesson seen`, and update the model's Profile.
+   - Record lessons with `lesson add` or `lesson seen`, and update the model's Profile. A lesson
+     is a pattern of model behaviour written for its whole domain; a fact about this project goes
+     into the project's `knowledge.md` instead (`reviewing.md`, "Lessons and project knowledge").
    - For changes requested, add each new acceptance case to the spec, then send the new brief into
      the same tmux session so the model keeps its context.
 8. **Land it yourself.** Merge, deploy and live-verify. Commit or push only when the user asks.
@@ -153,8 +158,8 @@ merge.
   - record one baseline of the live system.
 - **Isolation:** give each handoff its own container prefix, port range, `TMPDIR` and scratch
   directory. Parallel auditors share `/tmp` and the Docker daemon.
-- **Lessons:** subagents propose them in their final message and you record them afterwards. The
-  lessons files are not safe to write concurrently.
+- **Lessons and knowledge:** subagents propose both in their final message, and you record them
+  afterwards. The lessons files and `knowledge.md` are not safe to write concurrently.
 - **Waiting, for subagents too:** a background `until` loop with `run_in_background: true` and its
   completion notification. Foreground loops are moved to the background after about 3 minutes
   anyway.
@@ -184,7 +189,7 @@ merge.
     round that runs past it stops mid-handoff until the reset.
   - If too little remains, do not start the round at all. Report back, or wait until the reset
     and check again; never dispatch a cut-down version.
-  - **Yardstick (wave 3, measured):** three parallel handoffs of two rounds used about 63% of the
+  - **Yardstick (measured):** three parallel handoffs of two rounds used about 63% of the
     Gemini 5-hour window, about 21% each. Treat about 25% remaining as enough for a round 1 and
     15% for a round 2.
 - **Your share of the work:** judgment, specs, orchestration and review. The implementer writes

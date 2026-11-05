@@ -30,5 +30,10 @@ None.
 
 ### Lessons proposed
 
-<!-- Optional. What would you tell the next agent doing this kind of work? The orchestrator
-decides what becomes a lesson. -->
+<!-- Optional. A habit that would help the next agent doing this kind of work in any project.
+The orchestrator decides what becomes a lesson. -->
+
+### Project knowledge proposed
+
+<!-- Optional. A fact about this project you had to discover (how a command, test switch or
+dependency really behaves), with file:line or the command that shows it. -->

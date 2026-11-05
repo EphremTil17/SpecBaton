@@ -45,6 +45,12 @@ Run `handoff check <id>` (it verifies the report covers every case), commit on t
 
 ## Lessons
 
-The brief ends with lessons from earlier reviews. Follow them: each one is a mistake an earlier
-implementer made. If you learn something the next implementer should know, write it under
-"Lessons proposed" in your report.
+The brief ends with lessons from earlier reviews. Follow them: each one is a mistake earlier
+implementers made in this kind of work. The brief may also point you at the project's
+`knowledge.md`: read it before you start, it holds facts about this project that earlier
+handoffs needed.
+
+If you learn something the next agent should know, write it in your report:
+
+- under "Lessons proposed", a habit that would help in any project of this kind;
+- under "Project knowledge proposed", a fact about this project that you had to discover.

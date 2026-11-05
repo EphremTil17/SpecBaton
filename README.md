@@ -29,7 +29,8 @@ SpecBaton targets exactly that:
 - invariants and adversarial acceptance cases in the spec;
 - evidence per case in the report;
 - findings that become new cases;
-- lessons that reach every later implementer;
+- domain-level lessons about model behaviour, sent to every later implementer in the same domain;
+- a per-project knowledge base of facts an agent could miss;
 - a lifecycle the CLI enforces.
 
 ## Layout
@@ -43,8 +44,8 @@ skills/handoff/                  the skill; ~/.agents/skills/handoff links here
     dispatch.md                  getting the brief to the implementer (manual, agy in tmux)
     implementing.md              the implementer's guide
     reviewing.md                 review, severity, finding categories, lessons
-  resources/                     templates: spec, audit spec, report round, review round
-  lessons/                       what review taught, per kind of work and per model
+  resources/                     templates: spec, audit spec, report and review rounds, knowledge base
+  lessons/                       model-behaviour lessons, per kind of work and per model, by domain
     implement.md  audit.md
     models/<model>.md            per-model lessons and profile
   scripts/handoff.py             the CLI (Python 3.10+, standard library only)
@@ -117,19 +118,31 @@ draft → ready → implementing → in-review → accepted → closed
 Cases reported as `fail`, `mock-only` or `not-run` are allowed through, because an honest failure
 is information, but they are called out every time.
 
-## Lessons
+## Lessons and project knowledge
 
-Review findings that would recur become one-line lessons in `skills/handoff/lessons/`, with one
-file per kind of work and one per implementing model. Each file has a section for implementers
-and one for orchestrators:
+Review turns findings into two kinds of durable knowledge, kept apart.
 
-- `brief` appends the implementer lessons that apply, so every later implementer starts with them.
-- The orchestrator reads its own lessons before writing a spec.
-- A lesson that recurs gets its count raised instead of being duplicated.
-- `stats` lists recurring lessons. A lesson that keeps recurring after it was briefed shows the
-  model's limits, not a one-off slip.
+**Lessons** are patterns of model behaviour, written so they apply to any project in their
+domain: "every test must be able to fail", not "the gateway test missed the reload". They live
+in `skills/handoff/lessons/`, one file per kind of work (implement, audit) and one per
+implementing model, each with a section for implementers and one for orchestrators.
 
-Lessons are data: commit them with the change that taught them.
+- Every lesson names its domains (`general`, `security`, `backend`, `frontend`,
+  `infrastructure`, `data`), and every spec names its own; `brief` sends only the implementer
+  lessons whose domains match, plus the `general` ones.
+- A lesson that recurs gets its count raised instead of being duplicated. `brief` records which
+  lessons it sent, so `lesson seen` also counts recurrences that happened while the lesson was in
+  the brief.
+- That count measures diminishing returns. A lesson that recurs twice while briefed no longer
+  changes the behaviour: `stats` lists it as a limit, the model's profile records it, and specs
+  and review compensate. Several limits are the signal to weigh another model.
+
+**Project knowledge** is how one project actually behaves: its deploy quirks, test switches,
+runtime facts and off-limits resources. It lives in the project, in
+`.agents/handoffs/knowledge.md` (created by the first `new`), and `brief` tells every
+implementer, auditor and reviewer on that project to read it first.
+
+Both are data: commit them with the change that taught them.
 
 ## Development
 

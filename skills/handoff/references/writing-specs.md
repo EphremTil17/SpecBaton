@@ -65,6 +65,13 @@ reuses it.
 
 ## Before you write
 
-Run `lesson list` and apply every lesson under "For orchestrators" for this kind of handoff and for
-the implementer you will use. The implementer lessons reach the implementer through `brief`;
-do not repeat them in the spec.
+1. **Set `domains:`** in the frontmatter (`security`, `backend`, `frontend`, `infrastructure`,
+   `data`; several are fine). It decides which lessons the brief carries, so name what the task
+   really touches: a watchdog heartbeat fix is `backend, infrastructure`, not `security` because
+   the project is.
+2. **Read the lessons:** `lesson list <id>` shows the ones for those domains. Apply every lesson
+   under "For orchestrators". The implementer lessons reach the implementer through `brief`; do
+   not repeat them in the spec.
+3. **Read the project's `knowledge.md`** (next to the handoff folders). The implementer is told
+   to read it too, so do not copy it into the spec; but every fact your Decisions depend on must
+   be one you have re-verified, and anything new you learn while writing the spec goes into it.

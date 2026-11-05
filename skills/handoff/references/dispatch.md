@@ -33,7 +33,7 @@ exported `HANDOFF_DIR` is lost when a server is already running; pass it with `-
 
 The orchestrator cannot answer the trust prompt itself. agy can drop the `-i` brief on any
 launch: after the user answers the trust prompt (verified on agy 1.5.9), or when a "what's new"
-banner appears, even in a trusted folder (seen in three of four wave-2 dispatches). Within about
+banner appears, even in a trusted folder (seen in three of four launches in one wave). Within about
 90 seconds, check that the spec shows `status: implementing`. If the pane shows the banner,
 send Escape; if it shows an empty prompt, send the brief again as described under "Next round". To
 check whether a folder is trusted, read `trustedWorkspaces`; do not grep the tmux pane, because

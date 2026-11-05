@@ -7,6 +7,7 @@ Standard library only, so it runs wherever the agent runs. See ../SKILL.md.
 from __future__ import annotations
 
 import argparse
+import dataclasses
 import datetime as _dt
 import os
 import re
@@ -55,14 +56,27 @@ AUDIT_RESULTS = {"answered", "finding", "not-answered"}
 FOLDER_RE = re.compile(r"^(\d{4})-[a-z0-9-]+$")
 ROUND_RE = re.compile(r"^## Round (\d+)\b", re.MULTILINE)
 
-# Lessons are global (they live with the skill, not the project) and come in two kinds of file:
-# one per handoff kind (implement, audit) and one per implementing model. Each has a section per
-# audience. A lesson seen again gets its count raised instead of a duplicate, so a recurring
-# lesson in a model file is evidence of that model's limits.
+# Lessons are global (they live with the skill, not the project): patterns of model behaviour
+# that recur across projects in a domain. They come in two kinds of file: one per handoff kind
+# (implement, audit) and one per implementing model, each with a section per audience. Every
+# lesson names its domains, and `brief` sends only the lessons whose domains match the spec's.
+# A lesson seen again gets its count raised instead of a duplicate; a recurrence in a handoff
+# whose brief already carried the lesson is counted separately, because a lesson that keeps
+# recurring while briefed has stopped helping: it is a limit of the model, not a slip.
+# Facts about one project are not lessons; they belong in that project's knowledge base.
 LESSON_SECTIONS = {"implementer": "## For implementers", "orchestrator": "## For orchestrators"}
 LESSON_PREFIX = {"implement": "I", "audit": "A", "model": "M"}
-LESSON_RE = re.compile(r"^- \*\*([IAM]\d+)\*\* \[seen (\d+): ([^\]]*)\] (.+)$", re.MULTILINE)
+LESSON_RE = re.compile(
+    r"^- \*\*(?P<id>[IAM]\d+)\*\* (?:\[domains: (?P<domains>[^\]]*)\] )?"
+    r"\[seen (?P<seen>\d+)(?:, (?P<briefed>\d+) while briefed)?: (?P<refs>[^\]]*)\] (?P<text>.+)$",
+    re.MULTILINE,
+)
 LESSON_SOFT_LIMIT = 25
+# `general` lessons go to every handoff of their kind; the others only to specs naming them.
+DOMAINS = ("general", "security", "backend", "frontend", "infrastructure", "data")
+LIMIT_AFTER_BRIEFED = 2
+BRIEFED_FILE = "lessons-briefed"
+KNOWLEDGE_FILE = "knowledge.md"
 
 
 class HandoffError(Exception):
@@ -194,11 +208,24 @@ def today() -> str:
 # ── Checks ───────────────────────────────────────────────────────────────────
 
 
+def parse_domains(value: str) -> list[str]:
+    return [part for part in re.split(r"[\s,]+", value.strip().lower()) if part]
+
+
 def check_spec(meta: dict[str, str], body: str) -> list[str]:
     errors = []
     if meta.get("status") not in STATES:
         allowed = ", ".join(STATES)
         errors.append(f"frontmatter status {meta.get('status')!r} is not one of {allowed}")
+    domains = parse_domains(meta.get("domains", ""))
+    if not domains:
+        errors.append(
+            f"frontmatter domains: is empty; name the task's domains ({', '.join(DOMAINS[1:])}) "
+            "so brief sends the matching lessons"
+        )
+    for domain in domains:
+        if domain not in DOMAINS:
+            errors.append(f"domain {domain!r} is not one of {', '.join(DOMAINS)}")
     found = sections(body)
     required = REQUIRED_SECTIONS + (AUDIT_SECTIONS if meta.get("kind") == "audit" else ())
     for name in required:
@@ -316,6 +343,10 @@ def cmd_new(args: argparse.Namespace) -> int:
     template = "audit-spec.md" if args.audit else "spec.md"
     (folder / "spec.md").write_text(render(template, values), encoding="utf-8")
     print(folder / "spec.md")
+    knowledge = root / KNOWLEDGE_FILE
+    if not knowledge.exists():
+        knowledge.write_text(render("knowledge.md", values), encoding="utf-8")
+        print(f"{knowledge} (new project knowledge base: fill it in as handoffs teach you)")
     return 0
 
 
@@ -410,11 +441,19 @@ def cmd_brief(args: argparse.Namespace) -> int:
     # Name the handoff folder explicitly, so the commands work from any directory: an audit
     # workspace is often a snapshot outside the repository, where git cannot find it.
     run = f"HANDOFF_DIR={root} python3 {SCRIPT}"
+    knowledge = root / KNOWLEDGE_FILE
+    know = (
+        f"Read {knowledge} first: facts about this project that earlier handoffs needed and an\n"
+        "investigation can miss. Where it and the spec disagree, the spec wins; say so in your "
+        "report.\n\n"
+        if knowledge.is_file()
+        else ""
+    )
     if args.role == "reviewer":
         text = f"""\
 You are reviewing handoff {number}: {title}.
 
-Read {spec} for the intent (invariants, decisions, acceptance cases), then the diff:
+{know}Read {spec} for the intent (invariants, decisions, acceptance cases), then the diff:
   git diff {meta.get("base")}...{meta.get("branch")}
 Follow {SKILL_DIR / "references" / "reviewing.md"}. The implementer's claims are in {report};
 treat them as pointers, not evidence: re-run the verification and try to break the change
@@ -449,8 +488,8 @@ skeleton). Do not change the code, the branch, or the spec's status."""
         text = f"""\
 You are implementing handoff {number}: {title}.
 
-{audit}Read {spec} in full. It is the complete contract: follow its "Implementer contract" section
-exactly. {where}
+{audit}{know}Read {spec} in full. It is the complete contract: follow its "Implementer contract"
+section exactly. {where}
 {followup}
 Start:   {run} status {number} implementing
 Report:  {run} round {number} report   (then fill in {report})
@@ -462,8 +501,11 @@ Never deploy, restart services, push, or edit the spec beyond its status."""
         if lessons:
             text += (
                 "\n\nLessons from earlier handoffs. Follow them; they come from review findings:\n"
-                + "\n".join(f"- {text_}" for _, text_ in lessons)
+                + "\n".join(f"- {lesson.text}" for lesson in lessons)
             )
+        # Remember what this handoff was told, so a recurrence can be counted as one that
+        # happened despite the lesson (see `lesson seen`).
+        record_briefed(folder, [lesson.id for lesson in lessons])
     print(text)
     return 0
 
@@ -504,15 +546,50 @@ def new_lessons_text(scope: str, path: Path) -> str:
         )
     return (
         f"# Lessons: {path.stem}\n\n"
-        "Curated by the orchestrator from review findings. `brief` shows the implementer "
-        "section to\nevery implementer it applies to. A lesson seen again gets its count raised, "
-        "not a duplicate.\n\n"
+        "Patterns of model behaviour that review found, written so they apply to any project "
+        "in their\ndomains. `brief` sends an implementer the lessons whose domains match the "
+        "spec's `domains:`.\nA lesson seen again gets its count raised, not a duplicate; one "
+        "that keeps recurring while\nbriefed is a limit of the model. Facts about one project "
+        "go in its knowledge base instead.\n\n"
         f"{profile}{LESSON_SECTIONS['implementer']}\n\n{LESSON_SECTIONS['orchestrator']}\n"
     )
 
 
-def read_lessons(path: Path, audience: str | None = None) -> list[tuple[str, str]]:
-    """(id, text) of the lessons in one file, optionally only one audience's section."""
+@dataclasses.dataclass
+class Lesson:
+    id: str
+    domains: tuple[str, ...]
+    seen: int
+    briefed: int
+    refs: str
+    text: str
+
+    @classmethod
+    def from_match(cls, match: re.Match[str]) -> Lesson:
+        # A lesson written before domains existed applies everywhere, as it did then.
+        domains = tuple(parse_domains(match.group("domains") or "")) or ("general",)
+        return cls(
+            id=match.group("id"),
+            domains=domains,
+            seen=int(match.group("seen")),
+            briefed=int(match.group("briefed") or 0),
+            refs=match.group("refs"),
+            text=match.group("text"),
+        )
+
+    def line(self) -> str:
+        counts = f"seen {self.seen}" + (f", {self.briefed} while briefed" if self.briefed else "")
+        return (
+            f"- **{self.id}** [domains: {', '.join(self.domains)}] [{counts}: {self.refs}] "
+            f"{self.text}"
+        )
+
+    def applies_to(self, domains: list[str]) -> bool:
+        return "general" in self.domains or bool(set(self.domains) & set(domains))
+
+
+def read_lessons(path: Path, audience: str | None = None) -> list[Lesson]:
+    """The lessons in one file, optionally only one audience's section."""
     if not path.is_file():
         return []
     text = path.read_text(encoding="utf-8")
@@ -523,14 +600,36 @@ def read_lessons(path: Path, audience: str | None = None) -> list[tuple[str, str
             return []
         end = text.find("\n## ", start + len(heading))
         text = text[start : end if end >= 0 else len(text)]
-    return [(match.group(1), match.group(4)) for match in LESSON_RE.finditer(text)]
+    return [Lesson.from_match(match) for match in LESSON_RE.finditer(text)]
 
 
-def applicable_lessons(meta: dict[str, str], audience: str) -> list[tuple[str, str]]:
+def applicable_lessons(meta: dict[str, str], audience: str) -> list[Lesson]:
+    """The lessons for this spec's kind and model whose domains match the spec's domains."""
     paths = [lessons_file(spec_kind(meta), meta)]
     if model_slug(meta):
         paths.append(lessons_file("model", meta))
-    return [lesson for path in paths for lesson in read_lessons(path, audience)]
+    domains = parse_domains(meta.get("domains", ""))
+    return [
+        lesson
+        for path in paths
+        for lesson in read_lessons(path, audience)
+        if lesson.applies_to(domains)
+    ]
+
+
+def read_briefed(folder: Path) -> set[str]:
+    path = folder / BRIEFED_FILE
+    if not path.is_file():
+        return set()
+    return {line.strip() for line in path.read_text(encoding="utf-8").split("\n") if line.strip()}
+
+
+def record_briefed(folder: Path, lesson_ids: list[str]) -> None:
+    known = read_briefed(folder)
+    new = [lesson_id for lesson_id in lesson_ids if lesson_id not in known]
+    if new:
+        with (folder / BRIEFED_FILE).open("a", encoding="utf-8") as handle:
+            handle.write("".join(f"{lesson_id}\n" for lesson_id in new))
 
 
 def lesson_ref(folder: Path, finding: str | None) -> str:
@@ -556,10 +655,29 @@ def cmd_lesson_add(args: argparse.Namespace) -> int:
     heading = LESSON_SECTIONS[args.audience]
     if heading not in text:
         text = text.rstrip("\n") + f"\n\n{heading}\n"
-    numbers = [int(match.group(1)[1:]) for match in LESSON_RE.finditer(text)]
-    lesson_id = f"{LESSON_PREFIX[scope]}{max(numbers, default=0) + 1}"
-    lesson_text = " ".join(args.text.split())
-    line = f"- **{lesson_id}** [seen 1: {lesson_ref(folder, args.finding)}] {lesson_text}"
+    domains = parse_domains(args.domains)
+    unknown = [domain for domain in domains if domain not in DOMAINS]
+    if not domains or unknown:
+        raise HandoffError(
+            f"--domains needs one or more of {', '.join(DOMAINS)}"
+            + (f" (not {', '.join(unknown)})" if unknown else "")
+        )
+    # Never reuse the number of a merged or retired lesson: reviews still cite it. Those
+    # are listed on the file's "Merged …" and "Retired …" lines.
+    prefix = LESSON_PREFIX[scope]
+    numbers = [int(match.group("id")[1:]) for match in LESSON_RE.finditer(text)]
+    for note in re.findall(r"^(?:Merged|Retired)\b.*$", text, flags=re.MULTILINE):
+        numbers += [int(number) for number in re.findall(rf"\b{prefix}(\d+)\b", note)]
+    lesson_id = f"{prefix}{max(numbers, default=0) + 1}"
+    lesson = Lesson(
+        id=lesson_id,
+        domains=tuple(domains),
+        seen=1,
+        briefed=0,
+        refs=lesson_ref(folder, args.finding),
+        text=" ".join(args.text.split()),
+    )
+    line = lesson.line()
     start = text.index(heading) + len(heading)
     end = text.find("\n## ", start)
     end = len(text.rstrip("\n")) if end < 0 else end
@@ -583,49 +701,63 @@ def cmd_lesson_seen(args: argparse.Namespace) -> int:
     path = lessons_file(scope, meta)
     text = path.read_text(encoding="utf-8") if path.is_file() else ""
     for match in LESSON_RE.finditer(text):
-        if match.group(1) == args.lesson.upper():
-            refs = f"{match.group(3)}, {lesson_ref(folder, args.finding)}"
-            seen = int(match.group(2)) + 1
-            line = f"- **{match.group(1)}** [seen {seen}: {refs}] {match.group(4)}"
-            path.write_text(text[: match.start()] + line + text[match.end() :], encoding="utf-8")
-            print(f"{match.group(1)} seen {seen} times ({path})")
-            return 0
+        if match.group("id") != args.lesson.upper():
+            continue
+        lesson = Lesson.from_match(match)
+        # Recurring although this handoff's brief carried the lesson is the signal that
+        # matters: the lesson did not change the behaviour.
+        briefed = lesson.id in read_briefed(folder) or args.briefed
+        ref = lesson_ref(folder, args.finding) + (" (briefed)" if briefed else "")
+        lesson.refs = f"{lesson.refs}, {ref}"
+        lesson.seen += 1
+        lesson.briefed += 1 if briefed else 0
+        path.write_text(
+            text[: match.start()] + lesson.line() + text[match.end() :], encoding="utf-8"
+        )
+        print(f"{lesson.id} seen {lesson.seen} times, {lesson.briefed} while briefed ({path})")
+        if lesson.briefed >= LIMIT_AFTER_BRIEFED:
+            print(
+                f"note: {lesson.id} recurred {lesson.briefed} times while in the brief. Treat it "
+                "as a limit of the implementing model: record it in that model's Profile, and "
+                "compensate in specs and review rather than adding more lessons."
+            )
+        return 0
     raise HandoffError(f"no lesson {args.lesson} in {path}")
 
 
 def cmd_lesson_list(args: argparse.Namespace) -> int:
+    domains: list[str] | None = None
     if args.id:
         meta, _ = read_spec(resolve(handoff_root(), args.id))
         paths = [lessons_file(spec_kind(meta), meta)]
         if model_slug(meta):
             paths.append(lessons_file("model", meta))
+        domains = parse_domains(meta.get("domains", ""))
     else:
         paths = sorted(lessons_dir().glob("*.md")) + sorted(lessons_dir().glob("models/*.md"))
     for path in paths:
         for audience in LESSON_SECTIONS:
-            lessons = read_lessons(path, audience)
+            lessons = [
+                lesson
+                for lesson in read_lessons(path, audience)
+                if domains is None or lesson.applies_to(domains)
+            ]
             if lessons:
                 print(f"{path.relative_to(lessons_dir())} · {audience}")
-                for lesson_id, text in lessons:
-                    print(f"  {lesson_id}  {text}")
+                for lesson in lessons:
+                    print(f"  {lesson.id}  [{', '.join(lesson.domains)}]  {lesson.text}")
     return 0
 
 
-def recurring_lessons() -> list[tuple[str, str, int, str]]:
-    """(file, id, seen, text) for every lesson seen more than once."""
+def recurring_lessons() -> list[tuple[str, Lesson]]:
+    """(file, lesson) for every lesson seen more than once."""
     found = []
     paths = sorted(lessons_dir().glob("*.md")) + sorted(lessons_dir().glob("models/*.md"))
     for path in paths:
         for match in LESSON_RE.finditer(path.read_text(encoding="utf-8")):
-            if int(match.group(2)) > 1:
-                found.append(
-                    (
-                        str(path.relative_to(lessons_dir())),
-                        match.group(1),
-                        int(match.group(2)),
-                        match.group(4),
-                    )
-                )
+            lesson = Lesson.from_match(match)
+            if lesson.seen > 1:
+                found.append((str(path.relative_to(lessons_dir())), lesson))
     return found
 
 
@@ -683,10 +815,18 @@ def cmd_stats(_args: argparse.Namespace) -> int:
         for key, count in sorted(findings.items(), key=lambda item: (-item[1], item[0])):
             print(f"  {count:>3}  {key}")
     recurring = recurring_lessons()
+    limits = [item for item in recurring if item[1].briefed >= LIMIT_AFTER_BRIEFED]
+    if limits:
+        print(
+            f"\nLimits: recurred {LIMIT_AFTER_BRIEFED}+ times while in the brief. The lesson "
+            "stopped helping; record it in the model's Profile and compensate in spec and review:"
+        )
+        for file, lesson in sorted(limits, key=lambda item: -item[1].briefed):
+            print(f"  {lesson.briefed}x briefed  {file} {lesson.id}  {lesson.text}")
     if recurring:
-        print("\nRecurring lessons (a briefed lesson that keeps recurring is a limit, not a slip):")
-        for file, lesson_id, seen, text in sorted(recurring, key=lambda item: -item[2]):
-            print(f"  {seen}x  {file} {lesson_id}  {text}")
+        print("\nRecurring lessons (seen, of which while briefed):")
+        for file, lesson in sorted(recurring, key=lambda item: (-item[1].seen, item[1].id)):
+            print(f"  {lesson.seen}x ({lesson.briefed})  {file} {lesson.id}  {lesson.text}")
     return 0
 
 
@@ -729,7 +869,9 @@ def main(argv: list[str] | None = None) -> int:
     stats = sub.add_parser("stats", help="review findings per implementer and category")
     stats.set_defaults(func=cmd_stats)
 
-    lesson = sub.add_parser("lesson", help="record what review taught (global, per kind or model)")
+    lesson = sub.add_parser(
+        "lesson", help="record model-behaviour lessons (global, per kind or model, by domain)"
+    )
     lesson_sub = lesson.add_subparsers(dest="lesson_command", required=True)
     add = lesson_sub.add_parser("add", help="add a lesson learned from a handoff")
     add.add_argument("id", help="the handoff the lesson came from")
@@ -741,11 +883,21 @@ def main(argv: list[str] | None = None) -> int:
     add.add_argument(
         "--for", dest="audience", choices=tuple(LESSON_SECTIONS), default="implementer"
     )
+    add.add_argument(
+        "--domains",
+        required=True,
+        help=f"comma-separated, from: {', '.join(DOMAINS)} (general goes to every handoff)",
+    )
     add.set_defaults(func=cmd_lesson_add)
     seen = lesson_sub.add_parser("seen", help="count a lesson again instead of duplicating it")
     seen.add_argument("lesson", help="lesson ID, e.g. A1")
     seen.add_argument("id", help="the handoff where it recurred")
     seen.add_argument("--finding")
+    seen.add_argument(
+        "--briefed",
+        action="store_true",
+        help="the lesson was in this handoff's brief (detected automatically after `brief`)",
+    )
     seen.set_defaults(func=cmd_lesson_seen)
     lst = lesson_sub.add_parser("list", help="lessons for one handoff, or all")
     lst.add_argument("id", nargs="?")
