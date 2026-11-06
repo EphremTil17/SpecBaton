@@ -15,6 +15,10 @@ import subprocess
 import sys
 from pathlib import Path
 
+# The release this file belongs to. Keep it equal to `version` in pyproject.toml and to the git
+# tag `v<version>`; docs/versioning.md has the release steps.
+__version__ = "0.4.0"
+
 SKILL_DIR = Path(__file__).resolve().parent.parent
 TEMPLATES = SKILL_DIR / "resources"
 SCRIPT = Path(__file__).resolve()
@@ -835,6 +839,7 @@ def main(argv: list[str] | None = None) -> int:
         prog="handoff",
         description="Manage spec handoffs between an orchestrating and an implementing agent.",
     )
+    parser.add_argument("--version", action="version", version=f"handoff {__version__}")
     sub = parser.add_subparsers(dest="command", required=True)
 
     new = sub.add_parser("new", help="create a handoff from the spec template")

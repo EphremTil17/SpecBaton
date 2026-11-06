@@ -13,3 +13,8 @@
   (`orchestrating.md`, `writing-specs.md`, `reviewing.md`, `dispatch.md`) assume Claude Opus
   orchestrating; `implementing.md` and the templates must work for any implementing agent.
 - No secrets, tokens or personal data in templates, lessons or examples.
+- Every release is one commit plus an annotated tag `v<version>`, with a changelog file in
+  `docs/changelog/`. Keep the version equal in `pyproject.toml`, in `__version__` in
+  `handoff.py` and in the tag; `docs/versioning.md` says which number a change bumps.
+- Documentation about the repository goes in `docs/`; instructions agents load stay in
+  `skills/handoff/`, because the skill is used from there.

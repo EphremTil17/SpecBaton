@@ -50,6 +50,9 @@ skills/handoff/                  the skill; ~/.agents/skills/handoff links here
     models/<model>.md            per-model lessons and profile
   scripts/handoff.py             the CLI (Python 3.10+, standard library only)
   examples/                      a complete spec from a real review cycle
+docs/                            documentation about the repository itself
+  changelog/                     one file per release, with an index
+  versioning.md                  the version scheme and how to cut a release
 ```
 
 In a project that uses it, every handoff is a folder under `.agents/handoffs/`:
@@ -150,3 +153,21 @@ Both are data: commit them with the change that taught them.
 ruff format --check skills/handoff/scripts && ruff check skills/handoff/scripts
 pyright skills/handoff/scripts
 ```
+
+## Versions
+
+Releases follow semantic versioning and are tagged `v<version>`; `handoff.py --version` prints
+the one checked out. What changed in each is in [`docs/changelog/`](docs/changelog/README.md), and
+[`docs/versioning.md`](docs/versioning.md) explains the numbers and the release steps. Because
+the skill runs from the working tree, `git checkout <tag>` is also the way back to a known-good
+release.
+
+## License
+
+Copyright (C) 2026 Ephrem T.
+
+SpecBaton is free software: you can redistribute it and/or modify it under the terms of the GNU
+General Public License as published by the Free Software Foundation, either version 3 of the
+License, or (at your option) any later version. It is distributed in the hope that it will be
+useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS
+FOR A PARTICULAR PURPOSE. See [`LICENSE`](LICENSE) for the full text.

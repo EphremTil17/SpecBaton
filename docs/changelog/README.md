@@ -1,0 +1,14 @@
+# Changelog
+
+One file per release, named after its tag. `../versioning.md` explains the numbers and how to
+cut a release.
+
+| Release | Date | About |
+| :-- | :-- | :-- |
+| [v0.4.0](v0.4.0.md) | 2026-11-05 | versioned releases: tags, this changelog, `--version`; GPL-3.0 license |
+| [v0.3.0](v0.3.0.md) | 2026-11-04 | domain-level lessons measured to diminishing returns; per-project knowledge base |
+| [v0.2.3](v0.2.3.md) | 2026-11-03 | quota check before dispatch; lessons name the right project |
+| [v0.2.2](v0.2.2.md) | 2026-11-02 | specs parsed on newlines only; tighter dispatch and review guides |
+| [v0.2.1](v0.2.1.md) | 2026-11-01 | resend the brief when agy drops it |
+| [v0.2.0](v0.2.0.md) | 2026-10-31 | audit-ready handoffs from snapshots |
+| [v0.1.0](v0.1.0.md) | 2026-10-30 | first release: the handoff skill and its CLI |
