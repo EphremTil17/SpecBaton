@@ -5,40 +5,46 @@ every implementer it applies to. A lesson seen again gets its count raised, not 
 
 ## Profile
 
-Strengths, weaknesses and setup notes, kept current by the orchestrator.
+Strengths, weaknesses and setup notes, kept current by the orchestrator. Describe what the model
+did, never the project it did it in: no project names, components, paths or handoff numbers.
 
-- **Record:** fifteen handoffs, all accepted; 0006 and 0008 to 0015 needed a second round, 0007 a
-  third. 0015 (watchdog heartbeats, 13 cases) was its first handoff with no test-precision
-  finding: every mutant was killed by its aimed test in round 1, and round 2 only fixed a stale
-  docstring. It used about 12% of the Gemini 5-hour window for both rounds.
-  - 0001 built a test lab, with no implementer findings.
-  - 0002 was a calibration audit: 10 of 10 known issues plus 8 real new ones, with no false
-    positives.
-  - Wave 1 (0003 to 0006) audited four sections in 15 to 20 minutes each. It produced 3 high
-    findings and about 14 medium ones that held up under re-verification.
-  - 0007 was its first security fix: 18 acceptance cases across the watchdog, probes, the
-    fail-safe and the units. Rounds took 20, 10 and 10 minutes. In round 1, 21 of 22 fixes were
-    caught by their own tests when undone.
-  - Wave 2 (0008 to 0011) ran four security fixes in parallel, each under its own Opus
+- **Record:** sixteen handoffs, all accepted: six audits and ten implementations. They all come
+  from one self-hosted project, so treat every rate below as a sample of one. One audit and eight
+  implementations needed a second round, one implementation a third. Its latest implementation
+  (13 cases) was its first with no test-precision finding: every mutant was killed by its aimed
+  test in round 1, and round 2 only fixed a stale docstring. It used about 12% of the Gemini
+  5-hour window for both rounds.
+  - Its first handoff built a test lab, with no implementer findings.
+  - A calibration audit: 10 of 10 known issues plus 8 real new ones, with no false positives.
+  - A wave of four section audits ran in 15 to 20 minutes each. It produced 3 high findings and
+    about 14 medium ones that held up under re-verification.
+  - A whole-system audit (16 cases) took 33 minutes, for about 22% of the 5-hour window. Four
+    real cross-component findings survived review; of four "high" ratings one stayed high,
+    three findings repeated risks the project's docs accept, and one was a false bypass built
+    from invented payloads.
+  - Its first security fix carried 18 acceptance cases across a supervisor daemon, its health
+    probes, its fail-safe and its service units. Rounds took 20, 10 and 10 minutes. In round 1,
+    21 of 22 fixes were caught by their own tests when undone.
+  - A second wave ran four security fixes in parallel, each under its own Claude Opus
     orchestrator. Round 1 took 17 to 65 minutes, round 2 4 to 15. Undone fixes were caught by
-    their own tests (0008: 28 of 28 after round 2; 0009: 29 of 30 in round 1). All four landed
-    together and deployed cleanly.
-  - Wave 3 (0012 to 0014) fixed the remaining lows in parallel, again under Opus orchestrators.
+    their own tests (28 of 28 after round 2 in one; 29 of 30 in round 1 in another). All four
+    landed together and deployed cleanly.
+  - A third wave fixed the remaining lows in parallel, again under Claude Opus orchestrators.
     Round 1 took 20 to 42 minutes and round 2 3 to 40. Each handoff carried 15 to 20 cases and
-    about 2,800 to 4,100 lines. Undone fixes were caught by their own tests (0013: 39 of 40 in
-    round 1, 40 of 40 after round 2; 0012 and 0014: all after round 2).
+    about 2,800 to 4,100 lines. Undone fixes were caught by their own tests (39 of 40 in round 1
+    and 40 of 40 after round 2 in one; all after round 2 in the other two).
 - **Strengths:**
   - high recall and speed;
-  - builds real harnesses rather than reasoning from reading: throwaway nginx, Postgres and
-    gluetun containers, a fake `docker` on PATH, hostile images built offline, a notify-socket
-    receiver, Node for page JavaScript;
+  - builds real harnesses rather than reasoning from reading: throwaway reverse-proxy, database
+    and VPN-client containers, a fake `docker` on PATH, hostile images built offline, a
+    notify-socket receiver, Node for page JavaScript;
   - clever tests that do not give the answer away;
   - honest about deviations, and cleans up after itself;
   - precise corrections when asked for a second round.
 - **Weaknesses:**
-  - **Severity inflation is a model limit.** It recurred in all five audits even with lesson A1 in
-    the brief. Expect most "high" ratings to drop a level; the orchestrator always sets the final
-    severity.
+  - **Severity inflation is a model limit.** It showed up in all six audits, and in each of the
+    five after lesson A1 was written it recurred with A1 in the brief. Expect most "high" ratings
+    to drop a level; the orchestrator always sets the final severity.
   - **It states facts it has not checked.** Bind addresses, unit settings, code branches and the
     behaviour of a real dependency, from memory or from its own harness. It has also re-parsed real
     output with its own parser. Re-verify every such claim (lessons A5 and A15).
@@ -46,49 +52,50 @@ Strengths, weaknesses and setup notes, kept current by the orchestrator.
     supervisor, and shows a weakness by calling a function directly without tracing a production
     path to it (A6).
   - **It bundles claims of different validity** into one finding (A10).
-  - **Rule slips, each declared afterwards:**
-    - it called a project function that created a container with internet access (0003);
-    - it swapped in a different image digest (0004);
-    - it swept `/tmp` by timestamp and deleted other runs' temp folders (0006).
-- **As an implementer (0007):**
+  - **Rule slips in audits, each declared afterwards:**
+    - it called a project function that created a container with internet access;
+    - it swapped in a different image digest;
+    - it swept `/tmp` by timestamp and deleted other runs' temp folders.
+- **As an implementer (first security fix):**
   - It follows Decisions to the letter, including a loosely worded one that produced an
     unbounded retry loop. Word budget and accounting decisions precisely, and ask for
     alternating-pattern cases (I4, I5).
   - It proves a fix at the boundary the test names, not the one production uses. Its deadline
     fix passed over HTTP while the default URLs are HTTPS (I8). It repeated the same class of
     bug, a deadline that leaves work running, in two rounds (I3).
-  - It added one unrequested silent fallback (R1-5). Read diffs for extras beyond Scope.
+  - It added one unrequested silent fallback. Read diffs for extras beyond Scope.
   - Its tests are real and mutation-resistant: it runs stub servers in child processes,
     measures descriptor counts and checks real images.
-- **As an implementer (wave 2, 0008 to 0011):**
+- **As an implementer (second wave, four parallel fixes):**
   - It followed Decisions literally and correctly, with no fallbacks and almost no extras (one
     harmless helper). No rule slips in four handoffs.
-  - Its harnesses got stronger: real gluetun behind a throwaway OpenVPN server, a route oracle
-    over Comet's real router, hostile images built offline, real Postgres and Comet over SCRAM.
-    It found Python's universal-newline trap unprompted.
+  - Its harnesses got stronger: a real VPN client behind a throwaway VPN server, a route oracle
+    over the upstream application's real router, hostile images built offline, a real database
+    and application talking over SCRAM. It found Python's universal-newline trap unprompted.
   - Its weakness is test precision, not logic. It tests exactly what the cases name:
     - a guard's positive trigger only in the opt-in suite (I13);
     - a decision map but not the code acting on it (I13);
     - a fail-closed input that another rule also caught (I9);
-    - "unchanged" checks that could not fail (I10).
+    - "unchanged" checks that could not fail (I9).
 
     Ask for discriminating inputs and wiring tests explicitly.
   - It repeated an unverified claim from outside its branch (another handoff's behaviour).
-- **As an implementer (wave 3, 0012 to 0014):**
+- **As an implementer (third wave, three parallel fixes):**
   - Same profile, no rule slips, complete cleanup, and agy took the brief first time in all three.
     Its two unrequested extras both enforced an invariant at the write side.
-  - Test precision is still the weak spot, now a model limit: I13 recurred twice more with the
-    lesson in the brief (a listener's bind address and two file modes covered only by opt-in
-    tests), and I9 once. It also wrote a no-leak test that could not fail (no positive control),
+  - Test precision is still the weak spot: I13 recurred twice more (a listener's bind address
+    and two file modes covered only by opt-in tests) and I9 once, although both specs cited those
+    lessons by number. It also wrote a no-leak test that could not fail (no positive control),
     and FIFO tests that hang instead of failing.
   - Round 2 fixes are precise, and it now runs its own mutation checks when asked.
 - **Limits** (lessons that stopped helping; compensate in spec and review, do not add variants):
-  - **A1, severity inflation:** recurred in all five audits with the lesson in the brief. The
+  - **A1, severity inflation:** recurred in all five audits whose brief carried it. The
     orchestrator always sets the final severity.
-  - **Being measured from 2026-11-16:** I13 (a guard covered only in an opt-in suite, seen 4
-    times) and I9 (tests that cannot fail, seen 5 times). Both recurred while they sat outside
-    the implementer's brief; they are now briefed to implementers, so `stats` will show whether
-    telling the model works. Two recurrences while briefed make them limits.
+  - **Being measured since v0.3.0:** I13 (a guard covered only in an opt-in suite, seen 4
+    times) and I9 (tests that cannot fail, seen 5 times). Until then they were orchestrator
+    lessons: specs applied them, some citing them by number, but the brief's lesson list did not
+    carry them. They are now briefed to implementers, so `stats` will show whether telling the
+    model directly works. Two recurrences while briefed make them limits.
 - **Setup:**
   - Antigravity CLI (`agy -i … --mode auto`) in tmux, with `toolPermission: always-proceed`.
   - Trust is per exact folder. Launch from `~/.cache/specbaton/workspace` and pass work folders

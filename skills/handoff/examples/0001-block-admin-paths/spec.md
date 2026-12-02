@@ -15,24 +15,24 @@ domains: security, infrastructure
 ## Goal
 
 Nobody reaching the public gateway, with or without a valid token, can reach the upstream app's
-`/admin` dashboard or its unauthenticated `/kodi/...` pairing endpoints. Everything else a token
-holder uses keeps working.
+`/admin` dashboard or its unauthenticated `/pair/...` device-pairing endpoints. Everything else a
+token holder uses keeps working.
 
 ## Context
 
 - The gateway is an nginx config rendered by `src/app/gateway.py` (`render_nginx_conf`). Valid
-  tokens are proxied by the `location ~ "^/comet/(?<token>...)(?<uri>/.*)$"` block, which forwards
+  tokens are proxied by the `location ~ "^/app/(?<token>...)(?<uri>/.*)$"` block, which forwards
   any path after the token.
 - An earlier fix removed `/admin` from the unauthenticated allowlist only; review showed
-  `/comet/<token>/admin` still reached the upstream.
+  `/app/<token>/admin` still reached the upstream.
 - The upstream (Starlette) decodes percent-encoding before routing, so `/%61dmin` routes to `/admin`.
   nginx's `$uri` and named location captures are also decoded and normalized (`..`, `//`).
-- `/kodi/get_manifest/{code}` returns a stored config, which can include a third-party API key, to
+- `/pair/config/{code}` returns a stored config, which can include a third-party API key, to
   anyone with a 6-16 character code.
 
 ## Invariants
 
-- INV-1: No request through the gateway reaches an upstream route under `/admin` or `/kodi`.
+- INV-1: No request through the gateway reaches an upstream route under `/admin` or `/pair`.
 - INV-2: Requests that do not resolve to those routes are proxied exactly as before, including raw
   percent-encoding and query strings.
 - INV-3: The access log never records a token or a config blob, whatever the request line looks like.
@@ -42,7 +42,7 @@ holder uses keeps working.
 - Block with `403`; no opt-in flag. Operators reach `/admin` on the app's direct LAN port.
 - Match on the decoded, normalized path (the location capture), not on `$request_uri`.
 - Keep forwarding the raw path (`$request_uri`-derived) upstream so `%20` and `%2F` survive.
-- Kodi pairing through the gateway is unsupported; document it, do not route it.
+- Device pairing through the gateway is unsupported; document it, do not route it.
 
 ## Scope
 
@@ -54,15 +54,15 @@ holder uses keeps working.
 
 | ID | Kind | Given / input | Expected |
 | :-- | :-- | :-- | :-- |
-| AC-1 | normal | `GET /comet/<valid>/manifest.json` | 200 from upstream; upstream sees `/manifest.json` |
-| AC-2 | normal | `GET /comet/<valid>/playback/a/x%20y.mkv?t=1` | upstream sees `/playback/a/x%20y.mkv?t=1` exactly |
-| AC-3 | adversarial | `/comet/<valid>/admin`, `/admin/login`, `ADMIN` | 403, upstream never called |
-| AC-4 | adversarial | `/comet/<valid>/%61dmin/`, `//admin`, `x/../admin`, `configure/../admin` | 403 |
-| AC-5 | adversarial | `/comet/<valid>/kodi/get_manifest/123456`, `/comet/<valid>/%6bodi/x` | 403 |
-| AC-6 | regression | `/comet/<valid>/administrator`, `/comet/<valid>/kodiak` | proxied (anchor is exact) |
-| AC-7 | adversarial | top-level `/admin`, `/kodi/x` | 403 |
-| AC-8 | adversarial | `/configure/../comet/<valid>/<cfg>/manifest.json`, encoded `..%2F`, full URL in the request line, HTTP/0.9 | access log contains neither the token nor `<cfg>` |
-| AC-9 | regression | `X-Forwarded-Prefix` on proxied requests | still `/comet/<valid>` |
+| AC-1 | normal | `GET /app/<valid>/manifest.json` | 200 from upstream; upstream sees `/manifest.json` |
+| AC-2 | normal | `GET /app/<valid>/files/a/x%20y.txt?t=1` | upstream sees `/files/a/x%20y.txt?t=1` exactly |
+| AC-3 | adversarial | `/app/<valid>/admin`, `/admin/login`, `ADMIN` | 403, upstream never called |
+| AC-4 | adversarial | `/app/<valid>/%61dmin/`, `//admin`, `x/../admin`, `configure/../admin` | 403 |
+| AC-5 | adversarial | `/app/<valid>/pair/config/123456`, `/app/<valid>/%70air/x` | 403 |
+| AC-6 | regression | `/app/<valid>/administrator`, `/app/<valid>/pairings` | proxied (anchor is exact) |
+| AC-7 | adversarial | top-level `/admin`, `/pair/x` | 403 |
+| AC-8 | adversarial | `/configure/../app/<valid>/<cfg>/manifest.json`, encoded `..%2F`, full URL in the request line, HTTP/0.9 | access log contains neither the token nor `<cfg>` |
+| AC-9 | regression | `X-Forwarded-Prefix` on proxied requests | still `/app/<valid>` |
 
 ## Verification
 
@@ -87,4 +87,5 @@ docker run --rm -v "$PWD/.out:/etc/nginx/g:ro" nginx:1.31.8-alpine nginx -t -c /
 5. Never report a case as passing without that evidence.
 6. If a Decision looks wrong or this spec contradicts the code, stop and say so under Questions
    instead of improvising. Do not edit this spec except its `status` and `round`.
-7. When done, set `status: in-review`.
+7. Commit your work on the branch (local commits only; never push), then set
+   `status: in-review`.

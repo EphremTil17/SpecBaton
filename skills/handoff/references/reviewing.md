@@ -103,7 +103,8 @@ and serve different purposes.
 3. **Otherwise add it** with `lesson add <id> "…" --domains <list> --finding R1-2`:
    - **Write the pattern, not the incident.** One sentence that would make sense in any project
      of the domain, plus at most a short generic example. No project names, commands, paths,
-     ports or handoff numbers in the text; the provenance tag records where it came from.
+     ports or handoff numbers in the text. The skill keeps only the counts; the finding's
+     **Lesson** line in the project's `review.md` records which lesson it added or saw.
    - **Domains:** `general` for every handoff of its kind, otherwise one or more of `security`,
      `backend`, `frontend`, `infrastructure`, `data`. A spec's `domains:` decides which lessons
      its brief carries, so tag narrowly: a lesson in the wrong domain is noise in every brief.

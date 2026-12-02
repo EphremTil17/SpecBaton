@@ -13,6 +13,10 @@
   (`orchestrating.md`, `writing-specs.md`, `reviewing.md`, `dispatch.md`) assume Claude Opus
   orchestrating; `implementing.md` and the templates must work for any implementing agent.
 - No secrets, tokens or personal data in templates, lessons or examples.
+- The skill is project-agnostic: nothing in it may identify a project that used it. No project
+  names, components, paths, hostnames or handoff numbers in lessons, model profiles, examples or
+  guides; facts about one project live in that project. Before committing, grep the tree for the
+  names of the projects the lessons came from.
 - Every release is one commit plus an annotated tag `v<version>`, with a changelog file in
   `docs/changelog/`. Keep the version equal in `pyproject.toml`, in `__version__` in
   `handoff.py` and in the tag; `docs/versioning.md` says which number a change bumps.

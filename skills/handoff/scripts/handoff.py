@@ -17,7 +17,7 @@ from pathlib import Path
 
 # The release this file belongs to. Keep it equal to `version` in pyproject.toml and to the git
 # tag `v<version>`; docs/versioning.md has the release steps.
-__version__ = "0.4.0"
+__version__ = "0.5.0"
 
 SKILL_DIR = Path(__file__).resolve().parent.parent
 TEMPLATES = SKILL_DIR / "resources"
@@ -68,11 +68,15 @@ ROUND_RE = re.compile(r"^## Round (\d+)\b", re.MULTILINE)
 # whose brief already carried the lesson is counted separately, because a lesson that keeps
 # recurring while briefed has stopped helping: it is a limit of the model, not a slip.
 # Facts about one project are not lessons; they belong in that project's knowledge base.
+# The skill keeps only counts, never provenance, so nothing in it names a project: the
+# project's own review.md records which lesson each finding added or saw.
 LESSON_SECTIONS = {"implementer": "## For implementers", "orchestrator": "## For orchestrators"}
 LESSON_PREFIX = {"implement": "I", "audit": "A", "model": "M"}
+# Lines written before v0.5.0 carry a `: <project>#<id>, …` list after the counts; it still
+# parses, and is dropped the next time the line is written.
 LESSON_RE = re.compile(
     r"^- \*\*(?P<id>[IAM]\d+)\*\* (?:\[domains: (?P<domains>[^\]]*)\] )?"
-    r"\[seen (?P<seen>\d+)(?:, (?P<briefed>\d+) while briefed)?: (?P<refs>[^\]]*)\] (?P<text>.+)$",
+    r"\[seen (?P<seen>\d+)(?:, (?P<briefed>\d+) while briefed)?(?:: [^\]]*)?\] (?P<text>.+)$",
     re.MULTILINE,
 )
 LESSON_SOFT_LIMIT = 25
@@ -565,7 +569,6 @@ class Lesson:
     domains: tuple[str, ...]
     seen: int
     briefed: int
-    refs: str
     text: str
 
     @classmethod
@@ -577,16 +580,12 @@ class Lesson:
             domains=domains,
             seen=int(match.group("seen")),
             briefed=int(match.group("briefed") or 0),
-            refs=match.group("refs"),
             text=match.group("text"),
         )
 
     def line(self) -> str:
         counts = f"seen {self.seen}" + (f", {self.briefed} while briefed" if self.briefed else "")
-        return (
-            f"- **{self.id}** [domains: {', '.join(self.domains)}] [{counts}: {self.refs}] "
-            f"{self.text}"
-        )
+        return f"- **{self.id}** [domains: {', '.join(self.domains)}] [{counts}] {self.text}"
 
     def applies_to(self, domains: list[str]) -> bool:
         return "general" in self.domains or bool(set(self.domains) & set(domains))
@@ -636,17 +635,10 @@ def record_briefed(folder: Path, lesson_ids: list[str]) -> None:
             handle.write("".join(f"{lesson_id}\n" for lesson_id in new))
 
 
-def lesson_ref(folder: Path, finding: str | None) -> str:
-    # The handoff folder names its project (<project>/.agents/handoffs/<id>); the current
-    # directory does not, since a linked worktree's toplevel is the worktree's own folder.
-    handoffs = folder.resolve().parent
-    if handoffs.name == "handoffs" and handoffs.parent.name == ".agents":
-        project = handoffs.parent.parent.name
-    else:
-        common = _git("rev-parse", "--path-format=absolute", "--git-common-dir")
-        top = Path(common).parent if common and Path(common).name == ".git" else None
-        project = (top or Path(_git("rev-parse", "--show-toplevel") or folder.parent)).name
-    return f"{project}#{folder.name[:4]}" + (f"/{finding}" if finding else "")
+def review_line_hint(finding: str | None, note: str) -> str:
+    """Where provenance goes instead: the finding's Lesson line in the project's review.md."""
+    target = f"finding {finding}" if finding else "the finding"
+    return f"record it in the project's review.md, under {target}: `- **Lesson:** {note}`"
 
 
 def cmd_lesson_add(args: argparse.Namespace) -> int:
@@ -678,7 +670,6 @@ def cmd_lesson_add(args: argparse.Namespace) -> int:
         domains=tuple(domains),
         seen=1,
         briefed=0,
-        refs=lesson_ref(folder, args.finding),
         text=" ".join(args.text.split()),
     )
     line = lesson.line()
@@ -689,6 +680,7 @@ def cmd_lesson_add(args: argparse.Namespace) -> int:
     text = text[:start] + section + ("\n" if section else "\n\n") + line + "\n" + text[end:]
     path.write_text(text.rstrip("\n") + "\n", encoding="utf-8")
     print(f"{lesson_id} added to {path}")
+    print(review_line_hint(args.finding, f"{lesson_id} added"))
     count = len(read_lessons(path, args.audience))
     if count > LESSON_SOFT_LIMIT:
         print(f"note: {count} lessons in that section; merge or retire some so briefs stay short")
@@ -711,14 +703,14 @@ def cmd_lesson_seen(args: argparse.Namespace) -> int:
         # Recurring although this handoff's brief carried the lesson is the signal that
         # matters: the lesson did not change the behaviour.
         briefed = lesson.id in read_briefed(folder) or args.briefed
-        ref = lesson_ref(folder, args.finding) + (" (briefed)" if briefed else "")
-        lesson.refs = f"{lesson.refs}, {ref}"
         lesson.seen += 1
         lesson.briefed += 1 if briefed else 0
         path.write_text(
             text[: match.start()] + lesson.line() + text[match.end() :], encoding="utf-8"
         )
         print(f"{lesson.id} seen {lesson.seen} times, {lesson.briefed} while briefed ({path})")
+        note = f"{lesson.id} seen again" + (" (briefed)" if briefed else "")
+        print(review_line_hint(args.finding, note))
         if lesson.briefed >= LIMIT_AFTER_BRIEFED:
             print(
                 f"note: {lesson.id} recurred {lesson.briefed} times while in the brief. Treat it "
@@ -881,7 +873,9 @@ def main(argv: list[str] | None = None) -> int:
     add = lesson_sub.add_parser("add", help="add a lesson learned from a handoff")
     add.add_argument("id", help="the handoff the lesson came from")
     add.add_argument("text")
-    add.add_argument("--finding", help="review finding ID, e.g. R1-2")
+    add.add_argument(
+        "--finding", help="review finding ID, e.g. R1-2 (named in the hint for review.md)"
+    )
     add.add_argument(
         "--model", action="store_true", help="file it under the implementing model, not the kind"
     )
