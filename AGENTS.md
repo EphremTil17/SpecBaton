@@ -11,8 +11,12 @@
   only by promotion, on a branch the maintainer merges (`references/reviewing.md`). Edit it by
   hand to promote, merge, reword or retire lessons, and keep each section to about 25.
 - Instructions are written for the agent that reads them: the orchestrator files
-  (`orchestrating.md`, `writing-specs.md`, `reviewing.md`, `dispatch.md`) assume Claude Opus
+  (`orchestrating.md`, `writing-specs.md`, `reviewing.md`, `dispatch.md`) assume a strong model
   orchestrating; `implementing.md` and the templates must work for any implementing agent.
+- The skill names no model, platform or person as a default. Which models play each role, how
+  briefs are dispatched and the owner's preferences belong in each machine's setup file
+  (`handoff.py setup`, template `resources/setup.md`). How a platform behaves goes in
+  `dispatch.md`; how a model behaves goes in its lessons and Profile.
 - No secrets, tokens or personal data in templates, lessons or examples.
 - The skill is project-agnostic: nothing in it may identify a project that used it. No project
   names, components, paths, hostnames or handoff numbers in lessons, model profiles, examples or

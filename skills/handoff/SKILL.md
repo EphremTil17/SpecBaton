@@ -33,9 +33,11 @@ execute it from a single message, with or without this skill installed.
 | review what an agent delivered against a spec | orchestrator | `references/reviewing.md` |
 | send a handoff to another agent (manual, or `agy` in tmux) | orchestrator | `references/dispatch.md` |
 
-Read the reference for your role before you start. Each is short. An orchestrator new to this
-skill reads `references/orchestrating.md` first: it holds the working method, the costs and the
-implementer setup learned so far, so a new session can pick up where the last one left off.
+Read the reference for your role before you start. Each is short. An orchestrator reads
+`references/orchestrating.md` first, once per session: it holds the working method and the costs
+learned so far. It also reads this machine's setup file (`handoff.py setup`), which names the
+orchestrator and implementer models, how briefs reach the implementer, and the owner's
+preferences. The skill itself names no model or platform as a default.
 
 ## Lifecycle
 
@@ -55,7 +57,7 @@ draft → ready → implementing → in-review → accepted → closed
 `scripts/handoff.py` uses only the Python standard library. Run it from anywhere inside the project.
 
 ```sh
-H=~/.agents/skills/handoff/scripts/handoff.py
+H=<this skill's folder>/scripts/handoff.py         # the folder that holds this SKILL.md
 python3 $H new "Block admin paths on the gateway"   # creates 000N-slug/spec.md from the template
 python3 $H new --audit "Gateway security audit"      # security-review template: authorization, rules of engagement, findings
 python3 $H check 3                                   # lint the spec (and the latest report round)
@@ -66,6 +68,7 @@ python3 $H round 3 report                            # append a report round ske
 python3 $H round 3 review                            # append a review round skeleton (orchestrator)
 python3 $H list                                      # all handoffs with status and round
 python3 $H stats                                     # review findings per implementer and category
+python3 $H setup                                     # this machine's models, dispatch, preferences (--init)
 python3 $H lesson add 3 "…" --domains backend --finding R1-2  # a project lesson, PI1 (--for orchestrator, --model)
 python3 $H lesson seen A1 3 --finding R1-2          # a known lesson recurred: count it in the project
 python3 $H lesson list [3]                          # lessons that apply to handoff 3, or all

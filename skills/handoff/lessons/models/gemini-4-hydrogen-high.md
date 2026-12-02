@@ -97,13 +97,8 @@ did, never the project it did it in: no project names, components, paths or hand
     lessons: specs applied them, some citing them by number, but the brief's lesson list did not
     carry them. They are now briefed to implementers, so `stats` will show whether telling the
     model directly works. Two recurrences while briefed make them limits.
-- **Setup:**
-  - Antigravity CLI (`agy -i … --mode auto`) in tmux, with `toolPermission: always-proceed`.
-  - Trust is per exact folder. Launch from `~/.cache/specbaton/workspace` and pass work folders
-    with `--add-dir`.
-  - agy's shell has no `XDG_RUNTIME_DIR`; give it in the spec when user-systemd experiments are
-    allowed.
-  - Opening `/settings` inside a session ends the agent's turn.
+- **Setup:** every handoff above ran in the Antigravity CLI (`agy`). How to run it is in
+  `references/dispatch.md`; which model and settings a machine uses is in its setup file.
 
 ## For implementers
 

@@ -6,10 +6,15 @@ the work, and neither takes the other's word for it. The baton is a folder of th
 SpecBaton ships as one agent skill, `handoff`, made of instructions, templates, accumulated
 lessons, and a small standard-library Python CLI. The roles are:
 
-- **Orchestrator:** Claude Opus. It writes the spec, dispatches it, reviews the evidence, records
-  lessons, and lands the change.
+- **Orchestrator:** a strong model trusted with judgment. It writes the spec, dispatches it,
+  reviews the evidence, records lessons, and lands the change. SpecBaton was developed with
+  Claude Opus in this role.
 - **Implementer:** any agent that can read Markdown and run a shell command, such as Antigravity
-  (`agy`), Codex, Claude Code, Cursor or OpenCode. The default is Gemini 4 Hydrogen High in `agy`.
+  (`agy`), Codex, Claude Code, Cursor or OpenCode.
+
+The skill names no model and no platform as a default. Each machine says which model plays each
+role, how a brief reaches the implementer and what its owner prefers in one setup file outside
+the skill: `handoff.py setup` prints it, and `setup --init` creates it from a template.
 
 ## Why not Spec Kit, OpenSpec or Kiro
 
@@ -39,15 +44,16 @@ SpecBaton targets exactly that:
 ## Layout
 
 ```text
-skills/handoff/                  the skill; ~/.agents/skills/handoff links here
+skills/handoff/                  the skill: what an install links or copies
   SKILL.md                       entry point: roles, lifecycle, commands, rules
   references/
-    orchestrating.md             the orchestrator's playbook: start here as Claude Opus
+    orchestrating.md             the orchestrator's playbook: start here as the orchestrator
     writing-specs.md             how to write a spec the implementer cannot misread
     dispatch.md                  getting the brief to the implementer (manual, agy in tmux)
     implementing.md              the implementer's guide
     reviewing.md                 review, severity, finding categories, lessons
-  resources/                     templates: spec, audit spec, report and review rounds, knowledge base
+  resources/                     templates: spec, audit spec, report and review rounds, knowledge
+                                 base, machine setup
   lessons/                       lessons promoted from projects, per kind of work and per model,
     implement.md  audit.md       by domain; the CLI only reads them
     models/<model>.md            per-model lessons and profile
@@ -77,22 +83,86 @@ linked worktree sees the spec whether or not it is committed.
 
 ## Install
 
-The skill's home on this machine is `~/.agents/skills/handoff`, a link to this repository. Codex
-and Antigravity read it directly, and a watcher links it into Claude Code.
+SpecBaton needs Python 3.10+ and git wherever your agents run. Install it once per machine, for
+the agent that orchestrates. Implementers need nothing installed: every spec carries its own
+contract, and every brief gives the full path to the CLI.
+
+### With the skills CLI
 
 ```sh
-ln -sfn ~/projects/SpecBaton/skills/handoff ~/.agents/skills/handoff
+npx skills add EphremTil17/SpecBaton --skill handoff -g
 ```
 
-On another machine, clone the repository and link (or copy) `skills/handoff` to wherever its agents
-read skills. The only runtime requirements are Python 3.10+ and git.
+The [skills CLI](https://github.com/vercel-labs/skills) (Node.js 22.20 or later) installs the
+`handoff` skill for every coding agent it finds on the machine: Claude Code, Codex, Cursor,
+OpenCode, Gemini CLI, Antigravity and many more.
+
+- `-a claude-code codex` installs for named agents only.
+- `-y` skips the prompts.
+- `npx skills update` brings it up to date.
+
+Updating can safely replace the installed folder: the CLI never writes into the skill, and
+what your projects teach their agents stays in each project's `.agents/`.
+
+### By asking your agent
+
+Send this to your coding agent:
+
+> Install the `handoff` skill from https://github.com/EphremTil17/SpecBaton by following
+> "Installing as an agent" in its README.
+
+#### Installing as an agent
+
+If a user asked you to install SpecBaton:
+
+1. With `npx` and Node.js 22.20 or later, run
+   `npx skills add EphremTil17/SpecBaton --skill handoff -g -y`. Otherwise, clone
+   `https://github.com/EphremTil17/SpecBaton` into a folder outside every project, and link its
+   `skills/handoff` folder, under the name `handoff`, into the folder your tool loads user skills
+   from.
+2. Check that it runs: `python3 <skill folder>/scripts/handoff.py --version` prints
+   `handoff <version>`.
+3. Run `python3 <skill folder>/scripts/handoff.py setup`. If it reports no setup file, run it
+   again with `--init`, then fill the file in with the user. Ask them which model orchestrates,
+   which model implements, how briefs should reach the implementer (`references/dispatch.md`
+   lists the methods), and what they prefer. Never guess these.
+4. Tell the user where the skill is installed, how to update it, and that their agent may need
+   a new session to see it.
+
+### From a clone, to contribute
+
+```sh
+git clone https://github.com/EphremTil17/SpecBaton ~/projects/SpecBaton
+ln -sfn ~/projects/SpecBaton/skills/handoff ~/.agents/skills/handoff    # Codex
+ln -sfn ~/projects/SpecBaton/skills/handoff ~/.claude/skills/handoff    # Claude Code
+```
+
+Link it into the user skills folder of each agent you use; the skills CLI's
+[agent list](https://github.com/vercel-labs/skills/blob/main/docs/agents.md) gives each one's path.
+Every agent then runs your working tree: `git pull` updates it, and `git checkout v<version>`
+pins a release. Use this install to propose lessons back to the skill (`reviewing.md`,
+"Promoting a lesson to the skill"). Do not also install with `npx skills` on the same machine:
+both claim the same folders.
+
+### Then: the setup file
+
+Before its first handoff, every orchestrator reads its machine's setup file. Create it once, and
+fill it in: which model orchestrates, which implements, how briefs reach the implementer, and
+your preferences.
+
+```sh
+python3 <skill folder>/scripts/handoff.py setup --init     # creates ~/.config/specbaton/setup.md
+```
+
+`HANDOFF_SETUP` points it elsewhere, and `XDG_CONFIG_HOME` is honoured.
 
 ## Use
 
 ```sh
-H=~/.agents/skills/handoff/scripts/handoff.py
+H=<skill folder>/scripts/handoff.py    # e.g. ~/.agents/skills/handoff or ~/.claude/skills/handoff
 
 # orchestrator
+python3 $H setup                                       # this machine's models, dispatch, preferences
 python3 $H lesson list                                 # lessons to apply before writing
 python3 $H new "Block admin paths on the gateway"     # or: new --audit "…"
 python3 $H check 1

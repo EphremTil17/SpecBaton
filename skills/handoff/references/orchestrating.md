@@ -1,12 +1,22 @@
 # Orchestrating: the playbook
 
-You are the orchestrator. The user trusts only Claude Opus in this role. You decide what must be
-true, write the spec, dispatch it, review the result, record lessons, and own landing the change:
-merging, deploying and live verification. The implementer writes code or runs audits; never take
-its word for anything.
+You are the orchestrator. You decide what must be true, write the spec, dispatch it, review the
+result, record lessons, and own landing the change: merging, deploying and live verification.
+The implementer writes code or runs audits; never take its word for anything. Your share of the
+work is judgment, specs, orchestration and review.
 
-Read this once per session before the first handoff. The other references cover each step in
-depth.
+The role needs a strong model, because the method rests on judgment the implementer is not
+trusted with. Which model orchestrates, which implements, how a brief reaches the implementer and
+what the owner prefers all differ from machine to machine, so they live outside the skill, in
+this machine's setup file. Read this playbook once per session before the first handoff, and the
+setup file with it:
+
+```sh
+python3 <this skill's folder>/scripts/handoff.py setup    # --init creates it from the template
+```
+
+Where the setup file and this playbook differ, the setup file wins. Without one, create it and
+fill it in with the user before the first dispatch. The other references cover each step in depth.
 
 ## 1. Decide whether it is worth a spec
 
@@ -17,13 +27,13 @@ depth.
   - it is a design decision;
   - it touches the live system: deploys, restarts, credentials, anything outward-facing.
 
-Cost comes from your turns multiplied by your context size, not from the code. Measured on the
-first handoff: run from a ~400k-token session, it took 106 orchestrator turns, about 104k output
+Cost comes from your turns multiplied by your context size, not from the code. Measured on one
+early handoff: run from a ~400k-token session, it took 106 orchestrator turns, about 104k output
 tokens and about 44M cache-read tokens, which is no cheaper than writing the ~1,500 lines directly.
 So:
 
 - **Start handoffs from a fresh or small session.** If the current session is already large, say
-  so and suggest a new one; this playbook and the lessons carry everything over.
+  so and suggest a new one; this playbook, the setup file and the lessons carry everything over.
 - **Wait with one background command,** never by checking turn by turn (step 5 below).
 - **Scale review to risk:** adversarial and mutation testing for security code, a lighter pass for
   tooling.
@@ -38,14 +48,15 @@ When delegation is not paying off, tell the user plainly.
      skill and from this project's `.agents/lessons/`.
    - Apply every "For orchestrators" lesson for this kind of work and this implementer.
    - Read the implementer's **Profile** in the skill's `lessons/models/<model>.md`, including
-     its limits.
+     its limits. A model without a profile is uncalibrated (section 4).
    - The implementer lessons reach the implementer through `brief`; do not repeat them in the spec.
    - Read `<project>/.agents/knowledge.md`: what earlier handoffs learned about this project.
      `brief` points the implementer at it too.
 2. **Create the spec.**
    - Run `new "<title>"`, or `new --audit "<title>"` for a security review, then write the spec
      following `writing-specs.md` and section 3 below.
-   - Set `implementer:` (`model / tool / effort`). Model lessons and `stats` key on it.
+   - Set `implementer:` (`model / tool / effort`), from the setup file unless the user chose
+     otherwise. Model lessons and `stats` key on it.
    - Set `domains:`. `brief` sends only the lessons for those domains.
 3. **Prepare the workspace.**
    - **Change:** create a worktree on the handoff branch from `base`. Never use a deployed or
@@ -56,26 +67,15 @@ When delegation is not paying off, tell the user plainly.
    - **Baseline:** record everything the implementer must not touch (live container IDs and
      `StartedAt`, hashes of protected files), so you can prove afterwards that it did not.
 4. **Dispatch.**
-   - Run `check`, then `status ready`, then dispatch as `dispatch.md` describes.
-   - **Default:** Gemini 4 Hydrogen High in `agy` auto mode, inside a named tmux session. Always
-     give the user the attach command.
-   - **Trust prompt:** launch agy from `~/.cache/specbaton/workspace` and pass the worktree or
-     snapshot with `--add-dir`, as `dispatch.md` shows. That folder is trusted once and then never
-     prompts again. If it is not yet in `trustedWorkspaces`, the first run stops at agy's "trust
-     this folder" prompt. You cannot answer it (Claude Code's auto mode blocks approving another
-     agent's permission prompts), so ask the user to attach, confirm, and detach with `Ctrl-b d`.
+   - Run `check`, then `status ready`, then send the brief by the method the setup file names
+     (`dispatch.md` covers pasting it by hand and agy in tmux).
+   - If the setup file asks for a quota check, run it first. When too little remains, do not
+     start the round: report back, or wait for the reset and check again. Never dispatch a
+     cut-down version to save quota.
    - **`HANDOFF_DIR`:** export it when the workspace is outside the project's git repository; the
      brief then prints every command with it.
-5. **Wait in the background.** Run this with `run_in_background: true`. You are notified when it
-   exits, and it costs no turns meanwhile:
-
-   ```sh
-   F=<handoff folder>/spec.md
-   until grep -q '^status: in-review' "$F" || ! tmux has-session -t handoff-<id> 2>/dev/null; do
-     sleep 30
-   done; grep '^status' "$F"
-   ```
-
+5. **Wait in the background**, with the loop in `dispatch.md`. You are notified when it exits, and
+   it costs no turns meanwhile.
 6. **Review**, following `reviewing.md`. The report is a list of pointers, not evidence.
    - Re-run the verification yourself.
    - Diff the baseline to prove nothing protected was touched.
@@ -97,12 +97,12 @@ When delegation is not paying off, tell the user plainly.
      propose it to the skill on a branch for the user to merge (`reviewing.md`, "Promoting a
      lesson to the skill").
    - For changes requested, add each new acceptance case to the spec, then send the new brief into
-     the same tmux session so the model keeps its context.
+     the implementer's existing session where the method allows, so the model keeps its context.
 8. **Land it yourself.** Merge, deploy and live-verify. Commit or push only when the user asks.
 
-## 3. Specs this implementer responds to
+## 3. Specs that work
 
-The user confirmed this style works (after the first calibration audit). Keep to it:
+This style has held up across implementations and audits. Keep to it:
 
 - **Concrete context:**
   - entry points as file paths and function names;
@@ -140,15 +140,13 @@ The user confirmed this style works (after the first calibration audit). Keep to
   - generic questions;
   - the answer key kept off every path it can read.
 
-  Score recall, false positives and severity. Gemini 4 Hydrogen High scored 10 of 10 known issues
-  plus 8 real new ones, with no false positives; its only weakness was inflated severity.
+  Score recall, false positives and severity, and start the model's Profile with the result.
 
 ## 5. Talking to the implementer mid-run
 
-- **Plain instructions are fine:** send a nudge or an answer with
-  `tmux send-keys -t handoff-<id> "<instruction>" Enter`.
-- **Never answer its permission prompts.** Never open `/settings` inside its session: that ends
-  its turn.
+- **Plain instructions are fine:** a nudge or an answer, sent into its session (`dispatch.md`
+  shows how for each method).
+- **Never answer its permission prompts.** They are the user's to answer.
 - **Corrections go in the spec's Amendments; questions go in its report.** The implementer
   amends a spec that is wrong or incomplete and carries on; you ratify or reject each amendment
   in review. When it stops with a question instead, answer it in the spec (you own it) and send a
@@ -156,9 +154,9 @@ The user confirmed this style works (after the first calibration audit). Keep to
 
 ## 6. Running audits in parallel
 
-A wave of audits (one per section of the code) works well with one fresh Claude Opus orchestrator
-per handoff, each spawned as a background subagent with a written brief, while you prepare and
-merge.
+A wave of audits (one per section of the code) works well with one fresh orchestrator per
+handoff, of the model the setup file names, each spawned as a background subagent with a written
+brief, while you prepare and merge.
 
 - **Before spawning:**
   - create every handoff yourself (numbering is not safe to run concurrently);
@@ -171,37 +169,26 @@ merge.
   afterwards. The project's lesson files and `knowledge.md` are not safe to write concurrently.
   Implementers in a parallel wave may still add to `knowledge.md`; `check` lists lines that
   disappeared as well as new ones, so an edit lost to a concurrent write shows up in review.
-- **Waiting, for subagents too:** a background `until` loop with `run_in_background: true` and its
-  completion notification. Foreground loops are moved to the background after about 3 minutes
-  anyway.
+- **Waiting, for subagents too:** the background loop from `dispatch.md` and its completion
+  notification. Foreground loops are moved to the background after about 3 minutes anyway.
 - **After the wave:**
   - compare the live system with the baseline yourself;
   - look for leftovers: `docker ps -a`, networks, `docker volume ls -f dangling=true`;
   - merge the findings into one ranked list, resolving severity where two audits found the same
     issue.
 
-## 7. The user's standing preferences
+## 7. Keeping the setup file current
 
-- **Implementer setup:** the user chose Gemini 4 Hydrogen High in `agy` auto mode, with
-  `"toolPermission": "always-proceed"` in `~/.gemini/antigravity-cli/settings.json`. They rejected
-  command allow-lists ("let the model be itself"). Do not reintroduce allow-lists. Make up for it
-  with explicit rules and verification against the baseline.
-- **Visibility:** the user wants to watch the work. Always use a named tmux session and tell them
-  how to attach.
-- **Cost:** the user cares about token cost and wants honest accounting of whether delegation pays.
-- **The implementer's quota: observe, never constrain.** agy has 5-hour and weekly usage limits.
-  The user wants no constraints on the implementer's work to save quota, only a check before
-  each dispatch:
-  - Run `cd ~/.cache/specbaton/workspace && agy -p "/usage"`. It is a local command that uses no
-    model quota, and prints remaining percentages and reset times (UTC) for the 5-hour and
-    weekly windows per model family.
-  - Also run `agy -p "/credits"`: credits are a separate prepaid pool beyond the plan quota.
-    With 0 credits (the user's state on 2026-11-16), the 5-hour figure is a hard ceiling, and a
-    round that runs past it stops mid-handoff until the reset.
-  - If too little remains, do not start the round at all. Report back, or wait until the reset
-    and check again; never dispatch a cut-down version.
-  - **Yardstick (measured):** three parallel handoffs of two rounds used about 63% of the
-    Gemini 5-hour window, about 21% each. Treat about 25% remaining as enough for a round 1 and
-    15% for a round 2.
-- **Your share of the work:** judgment, specs, orchestration and review. The implementer writes
-  the code.
+The setup file is the only place for what is true of one machine or one person:
+
+- **Orchestrator:** the model the owner trusts with this role, and whether subagents may use
+  another.
+- **Implementer:** the default `model / tool / effort`, and alternatives.
+- **Dispatch:** the method and what this machine needs for it.
+- **Preferences:** visibility, the permission policy for the implementer, cost reporting.
+- **Quota:** how to check it and how much must remain to start a round.
+
+When the user states a lasting preference about delegation, write it there, not into the skill.
+A finding about how a model behaves still goes into lessons; a finding about how a platform
+behaves (a prompt, a flag, a limit) goes into `dispatch.md` through a branch, like any change to
+the skill.

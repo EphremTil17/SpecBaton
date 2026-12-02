@@ -18,7 +18,7 @@ from pathlib import Path
 
 # The release this file belongs to. Keep it equal to `version` in pyproject.toml and to the git
 # tag `v<version>`; docs/versioning.md has the release steps.
-__version__ = "0.6.0"
+__version__ = "0.7.0"
 
 SKILL_DIR = Path(__file__).resolve().parent.parent
 TEMPLATES = SKILL_DIR / "resources"
@@ -1051,6 +1051,43 @@ def cmd_stats(_args: argparse.Namespace) -> int:
     return 0
 
 
+# ── Setup ────────────────────────────────────────────────────────────────────
+#
+# What differs between machines and people (which model orchestrates, which implements, how a
+# brief reaches it, the owner's preferences) lives in one file outside the skill and outside
+# every project, so that the skill itself stays model- and platform-agnostic.
+
+
+def setup_file() -> Path:
+    """`HANDOFF_SETUP`, else `$XDG_CONFIG_HOME/specbaton/setup.md` (default `~/.config`)."""
+    override = os.environ.get("HANDOFF_SETUP")
+    if override:
+        return Path(override).expanduser()
+    config = os.environ.get("XDG_CONFIG_HOME") or str(Path.home() / ".config")
+    return Path(config) / "specbaton" / "setup.md"
+
+
+def cmd_setup(args: argparse.Namespace) -> int:
+    path = setup_file()
+    if args.init:
+        if path.exists():
+            raise HandoffError(f"{path} already exists; edit it instead.")
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(render("setup.md", {}), encoding="utf-8")
+        print(f"{path} (from the template: fill it in with the owner before the first dispatch)")
+        return 0
+    if not path.is_file():
+        print(
+            f"No setup file at {path}. Create one with `setup --init` and fill it in with the "
+            "owner: which model orchestrates, which implements, how briefs reach it, and their "
+            "preferences."
+        )
+        return 1
+    print(f"# Setup file: {path}\n")
+    print(path.read_text(encoding="utf-8").rstrip("\n"))
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
         prog="handoff",
@@ -1090,6 +1127,12 @@ def main(argv: list[str] | None = None) -> int:
 
     stats = sub.add_parser("stats", help="review findings per implementer and category")
     stats.set_defaults(func=cmd_stats)
+
+    setup = sub.add_parser(
+        "setup", help="print this machine's setup: models, dispatch, the owner's preferences"
+    )
+    setup.add_argument("--init", action="store_true", help="create it from the template")
+    setup.set_defaults(func=cmd_setup)
 
     lesson = sub.add_parser(
         "lesson", help="record model-behaviour lessons (global, per kind or model, by domain)"

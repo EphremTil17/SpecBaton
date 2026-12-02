@@ -5,6 +5,7 @@ cut a release.
 
 | Release | Date | About |
 | :-- | :-- | :-- |
+| [v0.7.0](v0.7.0.md) | 2026-12-01 | the skill names no model or platform; a setup file per machine; install guide |
 | [v0.6.0](v0.6.0.md) | 2026-12-01 | project lessons and knowledge in `.agents/`; the CLI never writes the skill; spec amendments |
 | [v0.5.0](v0.5.0.md) | 2026-12-01 | lessons keep only their counts; the skill never names a project that used it |
 | [v0.4.0](v0.4.0.md) | 2026-11-05 | versioned releases: tags, this changelog, `--version`; GPL-3.0 license |
