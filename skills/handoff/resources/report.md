@@ -22,18 +22,21 @@ pass, fail, mock-only, not-run. -->
 
 ### Deviations from the spec
 
+<!-- Every place you departed from the spec, including each amendment you made (AM-n). -->
+
 None.
 
 ### Not verified
 
 ### Questions for the orchestrator
 
+### Project knowledge
+
+<!-- Optional. Facts about this project you had to discover (how a command, test switch or
+dependency really behaves), with file:line or the command that shows it. An implementer adds
+them to the knowledge base itself and lists them here; an auditor only proposes them here. -->
+
 ### Lessons proposed
 
 <!-- Optional. A habit that would help the next agent doing this kind of work in any project.
 The orchestrator decides what becomes a lesson. -->
-
-### Project knowledge proposed
-
-<!-- Optional. A fact about this project you had to discover (how a command, test switch or
-dependency really behaves), with file:line or the command that shows it. -->

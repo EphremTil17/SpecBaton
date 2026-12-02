@@ -17,10 +17,20 @@ its acceptance cases and the diff, not against your summary.
 
 ## While working
 
-- Change only what Scope allows. If the work cannot be done within it, stop and ask.
-- Follow every Decision, even one you would have made differently. Write your disagreement under
-  Questions in the report.
-- Do not edit the spec beyond `status` and `round`. New cases come from the orchestrator.
+- Change only what Scope allows.
+- Follow every Decision, even one you would have made differently: preference is not a reason
+  to amend.
+- **When the spec is wrong or incomplete, amend it and carry on.** You have run the code; you
+  will see what the orchestrator could not. Add a row to the spec's Amendments table:
+  - `context`: a fact the spec missed;
+  - `case`: a case the spec missed; add it to the Acceptance cases table under the next free
+    AC id, name that id in the amendment, and report on it like any other case;
+  - `override`: a case, invariant, Decision or Scope that is wrong (the code contradicts it, or
+    it cannot be met). It proceeds, but the orchestrator ratifies or rejects it, so give the
+    evidence: `file:line`, or a command and its output.
+- Stop and ask under Questions instead when the answer is not yours to give: a design choice,
+  anything that touches the live system, or work far outside Scope.
+- Edit nothing else in the spec but `status` and `round`. Every other edit is listed for review.
 - Write tests for the acceptance cases at the boundary the spec names. A mock may force a fault;
   it does not prove the real dependency behaves.
 - Never deploy, restart services, push, or publish anything.
@@ -33,7 +43,8 @@ Append a round to `report.md` (`handoff round <id> report` adds the skeleton wit
   `pass`, `fail`, `mock-only` or `not-run`, with the command and the observed output.
 - The verification table lists each command with its exit code and the line that matters
   (`617 passed`, `test is successful`), copied from the actual run.
-- **Deviations** lists every place you departed from the spec, however small. "None." only if true.
+- **Deviations** lists every place you departed from the spec, however small, including each
+  amendment (AM-n). "None." only if true.
 - **Not verified** lists what you could not run and why (no Docker, no network, needs production).
 - A failing case is reported as failing. A report that admits two failures is more useful than
   one that claims all passed and is wrong.
@@ -45,12 +56,16 @@ Run `handoff check <id>` (it verifies the report covers every case), commit on t
 
 ## Lessons
 
-The brief ends with lessons from earlier reviews. Follow them: each one is a mistake earlier
-implementers made in this kind of work. The brief may also point you at the project's
-`knowledge.md`: read it before you start, it holds facts about this project that earlier
-handoffs needed.
+The brief ends with lessons from earlier reviews, from the skill and from this project. Follow
+them: each one is a mistake earlier implementers made in this kind of work. The brief also
+points you at the project's `.agents/knowledge.md`: read it before you start, it holds facts
+about this project that earlier handoffs needed.
 
-If you learn something the next agent should know, write it in your report:
+If you learn something the next agent should know:
 
-- under "Lessons proposed", a habit that would help in any project of this kind;
-- under "Project knowledge proposed", a fact about this project that you had to discover.
+- **A fact about this project** that you had to discover (how a command, test switch or
+  dependency really behaves): add it to `knowledge.md` under its heading, one bullet with a
+  `file:line` or command and the handoff number, and list it under "Project knowledge" in your
+  report. In an audit, only propose it in the report.
+- **A habit** that would help in any project of this kind: write it under "Lessons proposed".
+  The orchestrator decides what becomes a lesson.

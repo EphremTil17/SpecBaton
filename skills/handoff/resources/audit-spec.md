@@ -107,12 +107,24 @@ Rate by the realistic exploit path: name the attacker, what they must already ha
 | medium | A control is weaker than promised but no practical exploit exists (for example, reduced entropy that is still infeasible to guess online), or a supported configuration loses availability. |
 | low | The attacker must already hold equal or greater access (write access to owner-only state, a host shell), or the issue is defense in depth, diagnostics, or a documentation mismatch. |
 
+## Amendments
+
+<!-- The auditor's section. When this spec is wrong or incomplete, add a row and carry on with
+the amended spec. Kinds: context (a fact the spec missed); case (a new question, added to the
+table above under the next AC id and named here); override (drops or narrows a question,
+invariant, Decision or Scope: it proceeds, but the orchestrator ratifies or rejects it in
+review). An override never widens the Rules of engagement. -->
+
+| ID | Kind | Change | Why, with evidence |
+| :-- | :-- | :-- | :-- |
+
 ## Implementer contract
 
 1. Read **Authorization** and **Rules of engagement** first. This is an authorized, defensive
    review of the owner's own system.
 2. Change no code. Work only in the material **Scope** names (an exported snapshot, or a worktree at
-   `{{base}}`); write nothing but `report.md` and your own scratch directory.
+   `{{base}}`); write nothing but `report.md`, this spec's **Amendments** and your own scratch
+   directory.
 3. Answer every acceptance case with evidence in `report.md`. Its result is `answered` (no issue,
    with the evidence), `finding` (with the finding IDs) or `not-answered` (with the reason).
 4. Report each finding under a `### Findings` heading as `#### F-n [severity] title` with:
@@ -120,5 +132,9 @@ Rate by the realistic exploit path: name the attacker, what they must already ha
    the smallest fix you would suggest. Severity follows the **Severity** table above.
 5. Do not report accepted risks listed under **Decisions**. Do not pad: "no issue found, because …"
    with evidence is a valid answer.
-6. Commit `report.md` changes only if the orchestrator asks; never push. When done, set
+6. If this spec is wrong or incomplete (a question cannot be answered as asked, a fact is
+   missing, a Decision contradicts the code), amend it under **Amendments** with the evidence and
+   carry on. Anything that would need more access than the Rules of engagement give goes under
+   Questions instead. Edit nothing else here but `status` and `round`.
+7. Commit `report.md` changes only if the orchestrator asks; never push. When done, set
    `status: in-review`.

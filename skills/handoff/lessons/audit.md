@@ -7,8 +7,10 @@ both sections before writing a spec. A lesson seen again gets its count raised, 
 and a recurrence in a handoff whose brief carried the lesson is counted as "while briefed": a
 lesson that keeps recurring while briefed is a limit of the model.
 
-Facts about one project are not lessons: they go in that project's knowledge base
-(`.agents/handoffs/knowledge.md`).
+The CLI never writes this file. Lessons are recorded in the project that found them
+(`.agents/lessons/`, where later recurrences of these lessons are counted too) and reach this
+file only by promotion, on a branch the maintainer merges, once they hold beyond that project.
+Facts about one project are not lessons: they go in that project's `.agents/knowledge.md`.
 
 Merged in v0.3.0, when lessons became domain-level: none.
 

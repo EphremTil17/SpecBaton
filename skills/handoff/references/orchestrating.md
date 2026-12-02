@@ -34,12 +34,14 @@ When delegation is not paying off, tell the user plainly.
 ## 2. The cycle
 
 1. **Read the lessons and the project's knowledge base.**
-   - `handoff.py lesson list <id>` shows the lessons for the spec's kind and domains.
+   - `handoff.py lesson list <id>` shows the lessons for the spec's kind and domains, from the
+     skill and from this project's `.agents/lessons/`.
    - Apply every "For orchestrators" lesson for this kind of work and this implementer.
-   - Read the implementer's **Profile** in `lessons/models/<model>.md`, including its limits.
+   - Read the implementer's **Profile** in the skill's `lessons/models/<model>.md`, including
+     its limits.
    - The implementer lessons reach the implementer through `brief`; do not repeat them in the spec.
-   - Read `<project>/.agents/handoffs/knowledge.md`: what earlier handoffs learned about this
-     project. `brief` points the implementer at it too.
+   - Read `<project>/.agents/knowledge.md`: what earlier handoffs learned about this project.
+     `brief` points the implementer at it too.
 2. **Create the spec.**
    - Run `new "<title>"`, or `new --audit "<title>"` for a security review, then write the spec
      following `writing-specs.md` and section 3 below.
@@ -85,10 +87,15 @@ When delegation is not paying off, tell the user plainly.
        believing it.
      - Set the final severities yourself.
 7. **Record the verdict and lessons.**
-   - Write `review.md`, then run `status accepted` or `status changes-requested`.
-   - Record lessons with `lesson add` or `lesson seen`, and update the model's Profile. A lesson
-     is a pattern of model behaviour written for its whole domain; a fact about this project goes
-     into the project's `knowledge.md` instead (`reviewing.md`, "Lessons and project knowledge").
+   - Write `review.md`, judging every amendment, then run `status accepted` or
+     `status changes-requested`.
+   - Record lessons with `lesson add` or `lesson seen`; both write into the project's
+     `.agents/lessons/`, never into the skill. A lesson is a pattern of model behaviour written
+     for its whole domain; a fact about this project goes into the project's `knowledge.md`
+     instead (`reviewing.md`, "Lessons and project knowledge").
+   - When a project lesson holds beyond its project, or the model's Profile needs updating,
+     propose it to the skill on a branch for the user to merge (`reviewing.md`, "Promoting a
+     lesson to the skill").
    - For changes requested, add each new acceptance case to the spec, then send the new brief into
      the same tmux session so the model keeps its context.
 8. **Land it yourself.** Merge, deploy and live-verify. Commit or push only when the user asks.
@@ -142,8 +149,10 @@ The user confirmed this style works (after the first calibration audit). Keep to
   `tmux send-keys -t handoff-<id> "<instruction>" Enter`.
 - **Never answer its permission prompts.** Never open `/settings` inside its session: that ends
   its turn.
-- **Questions go in its report.** If the spec is wrong, fix the spec (you own it) and send a new
-  brief; do not let the implementer improvise.
+- **Corrections go in the spec's Amendments; questions go in its report.** The implementer
+  amends a spec that is wrong or incomplete and carries on; you ratify or reject each amendment
+  in review. When it stops with a question instead, answer it in the spec (you own it) and send a
+  new brief.
 
 ## 6. Running audits in parallel
 
@@ -159,7 +168,9 @@ merge.
 - **Isolation:** give each handoff its own container prefix, port range, `TMPDIR` and scratch
   directory. Parallel auditors share `/tmp` and the Docker daemon.
 - **Lessons and knowledge:** subagents propose both in their final message, and you record them
-  afterwards. The lessons files and `knowledge.md` are not safe to write concurrently.
+  afterwards. The project's lesson files and `knowledge.md` are not safe to write concurrently.
+  Implementers in a parallel wave may still add to `knowledge.md`; `check` lists lines that
+  disappeared as well as new ones, so an edit lost to a concurrent write shows up in review.
 - **Waiting, for subagents too:** a background `until` loop with `run_in_background: true` and its
   completion notification. Foreground loops are moved to the background after about 3 minutes
   anyway.

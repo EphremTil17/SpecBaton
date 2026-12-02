@@ -59,6 +59,17 @@ implementer runs all of them and reports exit codes and key output. -->
 ```sh
 ```
 
+## Amendments
+
+<!-- The implementer's section. When this spec is wrong or incomplete, add a row and carry on
+with the amended spec. Kinds: context (a fact the spec missed); case (a new acceptance case,
+added to the table above under the next AC id and named here); override (drops or loosens a
+case, invariant, Decision or Scope: it proceeds, but the orchestrator ratifies or rejects it in
+review). -->
+
+| ID | Kind | Change | Why, with evidence |
+| :-- | :-- | :-- | :-- |
+
 ## Implementer contract
 
 1. Work only on branch `{{branch}}`, in a separate worktree created from `{{base}}`. Never edit a
@@ -69,7 +80,10 @@ implementer runs all of them and reports exit codes and key output. -->
    `mock-only` or `not-run` and the command and output that show it; deviations from this spec;
    what you could not verify; questions.
 5. Never report a case as passing without that evidence.
-6. If a Decision looks wrong or this spec contradicts the code, stop and say so under Questions
-   instead of improvising. Do not edit this spec except its `status` and `round`.
+6. If this spec is wrong or incomplete (a Decision contradicts the code, a case or a fact is
+   missing), amend it under **Amendments** with the evidence and carry on with the amended spec.
+   If the answer needs the orchestrator (a design choice, anything touching the live system),
+   stop and ask under Questions instead. Edit nothing else here but `status` and `round`;
+   review sees every edit made during your round.
 7. Commit your work on the branch (local commits only; never push), then set
    `status: in-review`.

@@ -69,9 +69,12 @@ reuses it.
    `data`; several are fine). It decides which lessons the brief carries, so name what the task
    really touches: a watchdog heartbeat fix is `backend, infrastructure`, not `security` because
    the project is.
-2. **Read the lessons:** `lesson list <id>` shows the ones for those domains. Apply every lesson
-   under "For orchestrators". The implementer lessons reach the implementer through `brief`; do
-   not repeat them in the spec.
-3. **Read the project's `knowledge.md`** (next to the handoff folders). The implementer is told
-   to read it too, so do not copy it into the spec; but every fact your Decisions depend on must
-   be one you have re-verified, and anything new you learn while writing the spec goes into it.
+2. **Read the lessons:** `lesson list <id>` shows the ones for those domains, from the skill and
+   from this project. Apply every lesson under "For orchestrators". The implementer lessons
+   reach the implementer through `brief`; do not repeat them in the spec.
+3. **Read the project's `.agents/knowledge.md`.** The implementer is told to read it too, so do
+   not copy it into the spec; but every fact your Decisions depend on must be one you have
+   re-verified, and anything new you learn while writing the spec goes into it.
+4. **Leave the Amendments table empty.** It belongs to the implementer: when your spec turns out
+   wrong or incomplete, it records the correction there and carries on, and you judge each row
+   in review. A spec that draws many amendments was written without enough of the code read.

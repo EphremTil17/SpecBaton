@@ -19,7 +19,7 @@ export HANDOFF_DIR=<project>/.agents/handoffs      # brief and the implementer's
 cd ~/.cache/specbaton/workspace                     # the one folder agy trusts (see below)
 tmux new-session -d -s handoff-<id> -x 200 -y 50 -e HANDOFF_DIR="$HANDOFF_DIR" \
   "agy -i \"\$(python3 $H brief <id>)\" --model gemini-4-hydrogen-high --mode auto \
-   --add-dir <worktree or snapshot> --add-dir $HANDOFF_DIR/<folder> \
+   --add-dir <worktree or snapshot> --add-dir \"\$(dirname $HANDOFF_DIR)\" \
    --add-dir \"\$(readlink -f ~/.agents/skills/handoff)\""
 ```
 
@@ -40,8 +40,9 @@ check whether a folder is trusted, read `trustedWorkspaces`; do not grep the tmu
 its scrollback keeps the old prompt text after it was answered.
 
 - Paths outside the workspace: agy asks before touching files outside the folder it started in.
-  Pass each extra folder up front with `--add-dir`, typically the handoff folder (when the
-  workspace is a snapshot or scratch folder) and the skill itself:
+  Pass each extra folder up front with `--add-dir`: the project's `.agents/` folder, which holds
+  the handoff folder and the `knowledge.md` the implementer adds to
+  (`--add-dir "$(dirname "$HANDOFF_DIR")"`), and the skill itself:
   `--add-dir "$(readlink -f ~/.agents/skills/handoff)"`.
 - Watch: `tmux attach -t handoff-<id>` (read-only: `tmux attach -r -t handoff-<id>`; detach with
   `Ctrl-b d`).

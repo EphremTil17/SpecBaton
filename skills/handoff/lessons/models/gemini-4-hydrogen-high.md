@@ -1,7 +1,8 @@
 # Lessons: gemini-4-hydrogen-high
 
-Curated by the orchestrator from review findings. `brief` shows the implementer section to
-every implementer it applies to. A lesson seen again gets its count raised, not a duplicate.
+Curated from review findings and changed only by promotion, on a branch the maintainer merges;
+the CLI never writes this file. `brief` shows the implementer section to every implementer it
+applies to.
 
 ## Profile
 

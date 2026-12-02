@@ -1,6 +1,6 @@
 [project]
 name = "specbaton"
-version = "0.5.0"
+version = "0.6.0"
 description = "Spec-driven delegation between coding agents: the handoff skill and its CLI"
 requires-python = ">=3.10"
 license = "GPL-3.0-or-later"

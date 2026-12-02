@@ -75,6 +75,11 @@ docker run --rm -v "$PWD/.out:/etc/nginx/g:ro" nginx:1.31.8-alpine nginx -t -c /
 ./scripts/gateway-matrix.sh
 ```
 
+## Amendments
+
+| ID | Kind | Change | Why, with evidence |
+| :-- | :-- | :-- | :-- |
+
 ## Implementer contract
 
 1. Work only on branch `handoff/0001-block-admin-paths`, in a separate worktree created from
@@ -85,7 +90,10 @@ docker run --rm -v "$PWD/.out:/etc/nginx/g:ro" nginx:1.31.8-alpine nginx -t -c /
    `mock-only` or `not-run` and the command and output that show it; deviations from this spec;
    what you could not verify; questions.
 5. Never report a case as passing without that evidence.
-6. If a Decision looks wrong or this spec contradicts the code, stop and say so under Questions
-   instead of improvising. Do not edit this spec except its `status` and `round`.
+6. If this spec is wrong or incomplete (a Decision contradicts the code, a case or a fact is
+   missing), amend it under **Amendments** with the evidence and carry on with the amended spec.
+   If the answer needs the orchestrator (a design choice, anything touching the live system),
+   stop and ask under Questions instead. Edit nothing else here but `status` and `round`;
+   review sees every edit made during your round.
 7. Commit your work on the branch (local commits only; never push), then set
    `status: in-review`.

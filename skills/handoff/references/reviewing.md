@@ -5,7 +5,16 @@ re-run what matters yourself.
 
 ## Procedure
 
-1. **Reconstruct intent from the spec,** not from the report: invariants, decisions, cases.
+1. **Reconstruct intent from the spec,** not from the report: invariants, decisions, cases, and
+   the implementer's amendments. `handoff check <id>` lists every edit made during the round
+   outside the Amendments table, and every change to the project's `knowledge.md`.
+   - Ratify or reject each amendment: a ratified one stands as part of the spec; revert a
+     rejected one, and record a rejected `override` as a finding too (`overclaimed` when its
+     evidence did not hold).
+   - Keep, fix or revert every other change the check lists.
+
+   Write both in the review's "Amendments and round changes" section. `status accepted` refuses
+   until every amendment is named in a review round.
 2. **Read the diff in full,** on the handoff branch: `git diff <base>...<branch>`. For a later round,
    read only what changed since the last reviewed commit.
 3. **Re-run the verification commands.** A different result from the report is itself a finding.
@@ -88,8 +97,8 @@ and serve different purposes.
 | :-- | :-- | :-- |
 | What | how a model tends to behave in a domain | how this project actually behaves |
 | Example | "every test must be able to fail" | "`start` does not restart a running watchdog" |
-| Where | the skill's `lessons/` (global) | `<project>/.agents/handoffs/knowledge.md` |
-| Reaches | every later handoff in the same domains, via `brief` | every handoff in this project, via `brief` |
+| Where | `<project>/.agents/lessons/`, promoted to the skill's `lessons/` | `<project>/.agents/knowledge.md` |
+| Reaches | every handoff here; once promoted, every project in the same domains, via `brief` | every handoff in this project, via `brief` |
 
 **Lessons.** Treat a lesson as an experiment on the model. For each finding:
 
@@ -97,25 +106,44 @@ and serve different purposes.
    deploy, test switch or dependency works is project knowledge: add it to `knowledge.md`, with
    the handoff number and a `file:line` or command. It is a lesson only if the same mistake
    would be likely in another project of the same domain.
-2. **Is it already a lesson?** Run `lesson list <id>`. If so, `lesson seen <lesson-id> <id>
-   --finding R1-2`; never add a duplicate. `seen` detects on its own whether this handoff's brief
-   carried the lesson (`brief` records what it sent) and counts that separately.
-3. **Otherwise add it** with `lesson add <id> "…" --domains <list> --finding R1-2`:
+2. **Is it already a lesson?** Run `lesson list <id>`: it shows the skill's lessons and this
+   project's. If so, `lesson seen <lesson-id> <id> --finding R1-2`; never add a duplicate. `seen`
+   detects on its own whether this handoff's brief carried the lesson (`brief` records what it
+   sent) and counts that separately. A skill lesson's recurrence is counted in the project,
+   under "Skill lessons seen here"; the CLI never writes the skill.
+3. **Otherwise add it** with `lesson add <id> "…" --domains <list> --finding R1-2`. It lands in
+   the project's `.agents/lessons/` with a `P` ID (`PI3`, `PA1`):
    - **Write the pattern, not the incident.** One sentence that would make sense in any project
      of the domain, plus at most a short generic example. No project names, commands, paths,
-     ports or handoff numbers in the text. The skill keeps only the counts; the finding's
-     **Lesson** line in the project's `review.md` records which lesson it added or saw.
+     ports or handoff numbers in the text, so it can be promoted as it is. Lessons keep only
+     their counts; the finding's **Lesson** line in `review.md` records which lesson it added
+     or saw (the command prints that line).
    - **Domains:** `general` for every handoff of its kind, otherwise one or more of `security`,
      `backend`, `frontend`, `infrastructure`, `data`. A spec's `domains:` decides which lessons
      its brief carries, so tag narrowly: a lesson in the wrong domain is noise in every brief.
    - `--for orchestrator` for spec gaps: what the next spec must say.
-   - `--model` only for behaviour specific to one model, to its file in `lessons/models/`.
+   - `--model` only for behaviour specific to one model, to the project's `lessons/models/`.
 4. **Merge before you add.** When a finding is another facet of an existing lesson, widen that
    lesson's text and count it as seen; when two lessons describe one pattern, merge them and
    list the retired IDs on the file's "Merged …" line, so their numbers are never reused.
 
 Also read the report's "Lessons proposed": adopt the good ones, in your own words, and move the
 ones about the project into `knowledge.md`.
+
+**Promoting a lesson to the skill.** A project lesson is a candidate. Promote it once it holds
+beyond its project: it recurred in a second project, or you can argue why any project of its
+domains would hit it. A lesson seen once in one project stays where it is.
+
+- Never edit the installed skill in place: every agent on the machine runs it as it is.
+- In a separate worktree of the skill's repository, on a new branch, add the lesson to the
+  skill's file for its kind (or model), in your own words, under the next free skill ID, with
+  the counts it has so far. Check that it names no project, path, host or handoff number.
+- Commit on that branch, then tell the user the branch and why the lesson generalizes. The
+  user merges or discards it; never merge it yourself.
+- Once merged, remove the lesson from the project file and record it on that file's "Promoted"
+  line (`Promoted: PI3 as I33`), so it is not briefed twice and its number is never reused.
+
+Recurrences under "Skill lessons seen here" can be folded into the skill's counts the same way.
 
 **When a lesson stops helping.** The value of a lesson is that the mistake stops once the model
 is told. `stats` shows each lesson's recurrences and how many happened while the lesson was in
@@ -125,9 +153,10 @@ specs and review (ask for the specific case, mutation-test for it), and stop add
 it. Several limits in one model are the signal to weigh a different model for that kind of work.
 Keep the Profile current: strengths, weaknesses, limits, setup notes.
 
-**Project knowledge.** Add a fact to `knowledge.md` whenever the implementer, the auditor or you
-needed something about the project that the code does not make obvious. Fix or delete facts that
-a change made false, in that same change.
+**Project knowledge.** Implementers add facts to `knowledge.md` themselves; `check` lists every
+change made during the round, and you keep, fix or delete each. Add a fact yourself whenever the
+auditor (who only proposes them) or you needed something about the project that the code does
+not make obvious. Fix or delete facts that a change made false, in that same change.
 
 ## Audit reviews
 

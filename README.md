@@ -28,8 +28,11 @@ SpecBaton targets exactly that:
 
 - invariants and adversarial acceptance cases in the spec;
 - evidence per case in the report;
+- amendments: the implementer corrects a wrong spec in the open and carries on, and review
+  judges every correction;
 - findings that become new cases;
-- domain-level lessons about model behaviour, sent to every later implementer in the same domain;
+- domain-level lessons about model behaviour, learned in a project and promoted to the skill once
+  they hold beyond it;
 - a per-project knowledge base of facts an agent could miss;
 - a lifecycle the CLI enforces.
 
@@ -45,8 +48,8 @@ skills/handoff/                  the skill; ~/.agents/skills/handoff links here
     implementing.md              the implementer's guide
     reviewing.md                 review, severity, finding categories, lessons
   resources/                     templates: spec, audit spec, report and review rounds, knowledge base
-  lessons/                       model-behaviour lessons, per kind of work and per model, by domain
-    implement.md  audit.md
+  lessons/                       lessons promoted from projects, per kind of work and per model,
+    implement.md  audit.md       by domain; the CLI only reads them
     models/<model>.md            per-model lessons and profile
   scripts/handoff.py             the CLI (Python 3.10+, standard library only)
   examples/                      a complete spec from a real review cycle
@@ -55,13 +58,18 @@ docs/                            documentation about the repository itself
   versioning.md                  the version scheme and how to cut a release
 ```
 
-In a project that uses it, every handoff is a folder under `.agents/handoffs/`:
+In a project that uses it, everything the CLI writes is under `.agents/`:
 
 ```text
-.agents/handoffs/0001-block-admin-paths/
-  spec.md      orchestrator: the contract; frontmatter holds status, round, branch, base
-  report.md    implementer: one "## Round N" per pass, evidence for every case
-  review.md    orchestrator: one "## Round N" per review, findings and verdict
+.agents/
+  handoffs/0001-block-admin-paths/
+    spec.md        orchestrator: the contract; frontmatter holds status, round, branch, base;
+                   the implementer may add rows to its Amendments table
+    report.md      implementer: one "## Round N" per pass, evidence for every case
+    review.md      orchestrator: one "## Round N" per review, amendments judged, findings, verdict
+  knowledge.md     facts about this project; implementers add to it, review checks every change
+  lessons/         lessons this project's reviews found (IDs PI1, PA1, PM1), and recurrences of
+                   the skill's lessons here
 ```
 
 Every worktree of a repository resolves to the main checkout's folder, so an implementer in a
@@ -99,7 +107,7 @@ python3 $H status 1 in-review                          # refused until every cas
 # orchestrator
 python3 $H round 1 review
 python3 $H status 1 accepted                           # or changes-requested
-python3 $H lesson add 1 "…" --finding R1-2             # or: lesson seen A1 1
+python3 $H lesson add 1 "…" --domains general --finding R1-2   # or: lesson seen A1 1
 python3 $H stats                                       # findings and recurring lessons per model
 ```
 
@@ -117,19 +125,31 @@ draft → ready → implementing → in-review → accepted → closed
 - It refuses `ready` for an incomplete spec.
 - It refuses `in-review` or `accepted` when the latest report round is missing a case or its
   evidence.
+- It refuses `accepted` until a review round names every amendment, ratified or rejected.
 
 Cases reported as `fail`, `mock-only` or `not-run` are allowed through, because an honest failure
-is information, but they are called out every time.
+is information, but they are called out every time. So are changes made during a round: `status
+implementing` snapshots the spec and the knowledge base, and `check` and `in-review` list every
+edit outside the Amendments table and every change to the knowledge base. The implementer is
+free to correct the spec, and review sees each correction.
 
 ## Lessons and project knowledge
 
 Review turns findings into two kinds of durable knowledge, kept apart.
 
 **Lessons** are patterns of model behaviour, written so they apply to any project in their
-domain: "every test must be able to fail", not "the gateway test missed the reload". They live
-in `skills/handoff/lessons/`, one file per kind of work (implement, audit) and one per
+domain: "every test must be able to fail", not "the gateway test missed the reload". There are
+two tiers with the same layout: one file per kind of work (implement, audit) and one per
 implementing model, each with a section for implementers and one for orchestrators.
 
+- **Project tier.** `lesson add` records a lesson in the project that found it, in
+  `.agents/lessons/`, with a `P` ID. `lesson seen` counts recurrences there too, including
+  recurrences of the skill's own lessons. The CLI never writes into the installed skill, so any
+  install method is safe.
+- **Skill tier.** `skills/handoff/lessons/` holds the lessons that held beyond one project. A
+  project lesson gets there only by promotion: the orchestrator proposes it on a branch of this
+  repository, says why it generalizes, and the maintainer merges it or not.
+- `brief` sends both tiers, and `stats` adds their counts.
 - Every lesson names its domains (`general`, `security`, `backend`, `frontend`,
   `infrastructure`, `data`), and every spec names its own; `brief` sends only the implementer
   lessons whose domains match, plus the `general` ones.
@@ -141,11 +161,13 @@ implementing model, each with a section for implementers and one for orchestrato
   and review compensate. Several limits are the signal to weigh another model.
 
 **Project knowledge** is how one project actually behaves: its deploy quirks, test switches,
-runtime facts and off-limits resources. It lives in the project, in
-`.agents/handoffs/knowledge.md` (created by the first `new`), and `brief` tells every
-implementer, auditor and reviewer on that project to read it first.
+runtime facts and off-limits resources. It lives in the project, in `.agents/knowledge.md`
+(created by the first `new`, which also moves one left in `.agents/handoffs/` by v0.5 and
+earlier). `brief` tells every implementer, auditor and reviewer on that project to read it
+first, and implementers add the facts they discover.
 
-Both are data: commit them with the change that taught them.
+Both are data. If the project tracks `.agents/` in git, commit them with the change that taught
+them.
 
 ## Development
 

@@ -6,9 +6,10 @@
 - `skills/handoff/scripts/handoff.py` uses only the Python standard library and must keep running
   on Python 3.10. Lint before committing: `ruff format --check`, `ruff check`, `pyright` (all
   configured in `pyproject.toml`).
-- `skills/handoff/lessons/` is accumulated data, not code. Add lessons with
-  `handoff.py lesson add|seen`; edit by hand only to merge, reword or retire them, and keep each
-  section to about 25 lessons.
+- `skills/handoff/lessons/` is accumulated data, not code, and the CLI never writes it:
+  `lesson add|seen` record into each project's `.agents/lessons/`. Lessons reach this folder
+  only by promotion, on a branch the maintainer merges (`references/reviewing.md`). Edit it by
+  hand to promote, merge, reword or retire lessons, and keep each section to about 25.
 - Instructions are written for the agent that reads them: the orchestrator files
   (`orchestrating.md`, `writing-specs.md`, `reviewing.md`, `dispatch.md`) assume Claude Opus
   orchestrating; `implementing.md` and the templates must work for any implementing agent.
