@@ -97,6 +97,11 @@ did, never the project it did it in: no project names, components, paths or hand
     lessons: specs applied them, some citing them by number, but the brief's lesson list did not
     carry them. They are now briefed to implementers, so `stats` will show whether telling the
     model directly works. Two recurrences while briefed make them limits.
+  - **I9 is a limit** (two recurrences while briefed, in two handoffs of one project): checks
+    whose wording promises more than they test. It also wrote laws that held by construction (a
+    trace check that authorized whatever an action wrote). Review compensates: the orchestrator
+    brings its own mutants, including one that writes a single stray record, and runs them against
+    the gate the spec defines, not only against the aimed tests.
 - **Setup:** every handoff above ran in the Antigravity CLI (`agy`). How to run it is in
   `references/dispatch.md`; which model and settings a machine uses is in its setup file.
 

@@ -1,8 +1,12 @@
 # SpecBaton: notes for agents working on this repository
 
-- This repository is the live `handoff` skill: `~/.agents/skills/handoff` links to
-  `skills/handoff/`, so every edit takes effect for every agent immediately. Keep the CLI working
-  at every commit.
+- This repository holds two skills, `skills/handoff/` and `skills/conduct/`. A linked install
+  (`~/.agents/skills/<name>` pointing here) makes every edit live for every agent immediately.
+  Keep the CLI working at every commit.
+- `conduct` is the one place written for agents with a native subagent tool; it may name Claude
+  Code's tools as the concrete example, but still names no model as a default (tiers map to
+  models in the setup file's `## Conduct` section). Keep it short: principles and defaults, not
+  procedures.
 - `skills/handoff/scripts/handoff.py` uses only the Python standard library and must keep running
   on Python 3.10. Lint before committing: `ruff format --check`, `ruff check`, `pyright` (all
   configured in `pyproject.toml`).
@@ -25,5 +29,5 @@
 - Every release is one commit plus an annotated tag `v<version>`, with a changelog file in
   `docs/changelog/`. Keep the version equal in `pyproject.toml`, in `__version__` in
   `handoff.py` and in the tag; `docs/versioning.md` says which number a change bumps.
-- Documentation about the repository goes in `docs/`; instructions agents load stay in
-  `skills/handoff/`, because the skill is used from there.
+- Documentation about the repository goes in `docs/`; instructions agents load stay in each
+  skill's folder under `skills/`, because the skills are used from there.

@@ -3,8 +3,18 @@
 Spec-driven delegation between coding agents. One agent decides what must be true, another does
 the work, and neither takes the other's word for it. The baton is a folder of three Markdown files.
 
-SpecBaton ships as one agent skill, `handoff`, made of instructions, templates, accumulated
-lessons, and a small standard-library Python CLI. The roles are:
+SpecBaton ships two agent skills:
+
+- **`handoff`**: spec-driven delegation to another agent or model, made of instructions,
+  templates, accumulated lessons, and a small standard-library Python CLI. Most of this README
+  is about it.
+- **`conduct`**: how an orchestrator delegates to its own platform's subagents (Claude Code's
+  Agent tool) while keeping its context for decisions: a decision log, hard rules versus goals,
+  pushing back, how many agents to send, briefs that write long and return short, panels
+  for expensive decisions, and proposing improvements to itself from recurring friction. Two Markdown files, no CLI. It hands work to `handoff` when another
+  vendor's model or a watched session is needed.
+
+The roles in `handoff` are:
 
 - **Orchestrator:** a strong model trusted with judgment. It writes the spec, dispatches it,
   reviews the evidence, records lessons, and lands the change. SpecBaton was developed with
@@ -44,7 +54,8 @@ SpecBaton targets exactly that:
 ## Layout
 
 ```text
-skills/handoff/                  the skill: what an install links or copies
+skills/conduct/                  the conduct skill: SKILL.md, and references/panel.md
+skills/handoff/                  the handoff skill: what an install links or copies
   SKILL.md                       entry point: roles, lifecycle, commands, rules
   references/
     orchestrating.md             the orchestrator's playbook: start here as the orchestrator
@@ -90,12 +101,13 @@ contract, and every brief gives the full path to the CLI.
 ### With the skills CLI
 
 ```sh
-npx skills add EphremTil17/SpecBaton --skill handoff -g
+npx skills add EphremTil17/SpecBaton --skill handoff conduct -g
 ```
 
-The [skills CLI](https://github.com/vercel-labs/skills) (Node.js 22.20 or later) installs the
-`handoff` skill for every coding agent it finds on the machine: Claude Code, Codex, Cursor,
-OpenCode, Gemini CLI, Antigravity and many more.
+The two skills are one system: install them together. The
+[skills CLI](https://github.com/vercel-labs/skills) (Node.js 22.20 or later) installs both for
+every coding agent it finds on the machine: Claude Code, Codex, Cursor, OpenCode, Gemini CLI,
+Antigravity and many more.
 
 - `-a claude-code codex` installs for named agents only.
 - `-y` skips the prompts.
@@ -108,18 +120,18 @@ what your projects teach their agents stays in each project's `.agents/`.
 
 Send this to your coding agent:
 
-> Install the `handoff` skill from https://github.com/EphremTil17/SpecBaton by following
-> "Installing as an agent" in its README.
+> Install the `handoff` and `conduct` skills from https://github.com/EphremTil17/SpecBaton by
+> following "Installing as an agent" in its README.
 
 #### Installing as an agent
 
 If a user asked you to install SpecBaton:
 
 1. With `npx` and Node.js 22.20 or later, run
-   `npx skills add EphremTil17/SpecBaton --skill handoff -g -y`. Otherwise, clone
+   `npx skills add EphremTil17/SpecBaton --skill handoff conduct -g -y`. Otherwise, clone
    `https://github.com/EphremTil17/SpecBaton` into a folder outside every project, and link its
-   `skills/handoff` folder, under the name `handoff`, into the folder your tool loads user skills
-   from.
+   `skills/handoff` and `skills/conduct` folders, under their own names, into the folder your tool
+   loads user skills from.
 2. Check that it runs: `python3 <skill folder>/scripts/handoff.py --version` prints
    `handoff <version>`.
 3. Run `python3 <skill folder>/scripts/handoff.py setup`. If it reports no setup file, run it
@@ -135,6 +147,7 @@ If a user asked you to install SpecBaton:
 git clone https://github.com/EphremTil17/SpecBaton ~/projects/SpecBaton
 ln -sfn ~/projects/SpecBaton/skills/handoff ~/.agents/skills/handoff    # Codex
 ln -sfn ~/projects/SpecBaton/skills/handoff ~/.claude/skills/handoff    # Claude Code
+ln -sfn ~/projects/SpecBaton/skills/conduct ~/.claude/skills/conduct    # Claude Code
 ```
 
 Link it into the user skills folder of each agent you use; the skills CLI's
@@ -154,7 +167,12 @@ your preferences.
 python3 <skill folder>/scripts/handoff.py setup --init     # creates ~/.config/specbaton/setup.md
 ```
 
-`HANDOFF_SETUP` points it elsewhere, and `XDG_CONFIG_HOME` is honoured.
+`HANDOFF_SETUP` points it elsewhere, and `XDG_CONFIG_HOME` is honoured. Its `## Conduct`
+section says which models fill the `conduct` skill's tiers.
+
+`conduct` loads when a task matches its description, not at startup. To have it in every
+session, add a line to your agent's global instructions, such as `~/.claude/CLAUDE.md`: "For
+multi-step work, load the `conduct` skill."
 
 ## Use
 

@@ -26,6 +26,9 @@ fill it in with the user before the first dispatch. The other references cover e
   - the spec would be about as long as the diff;
   - it is a design decision;
   - it touches the live system: deploys, restarts, credentials, anything outward-facing.
+- **Use your own subagents instead** (the `conduct` skill) when the work needs no other
+  vendor's model, no session the user watches and no spec trail. A handoff is for work that
+  needs one of those.
 
 Cost comes from your turns multiplied by your context size, not from the code. Measured on one
 early handoff: run from a ~400k-token session, it took 106 orchestrator turns, about 104k output

@@ -35,3 +35,9 @@ do. -->
 
 <!-- How to check the implementer's remaining quota before each dispatch, and how much must
 remain to start a round. Leave empty if quota is not a concern. -->
+
+## Conduct
+
+<!-- For the `conduct` skill: which model fills each tier (fast, mid, strong, strongest) and at
+what effort, which model reviews, and whether panels may include other vendors' models through
+`handoff`. -->

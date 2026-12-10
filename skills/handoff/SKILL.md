@@ -1,6 +1,6 @@
 ---
 name: handoff
-description: Runs spec-driven delegation between two agents. An orchestrator writes a handoff spec (goal, invariants, fixed decisions, scope, adversarial acceptance cases, verification commands); an implementer executes it and reports evidence per case; the orchestrator reviews and either accepts or requests changes, round by round. Use when delegating coding work to another agent or model, when asked to implement or review a handoff spec (files under `.agents/handoffs/`), or when the user mentions a handoff, a spec sheet, or spec-driven delegation.
+description: Runs spec-driven delegation between two agents. An orchestrator writes a handoff spec (goal, invariants, fixed decisions, scope, adversarial acceptance cases, verification commands); an implementer executes it and reports evidence per case; the orchestrator reviews and either accepts or requests changes, round by round. Use when delegating coding work to another agent or model, when asked to implement or review a handoff spec (files under `.agents/handoffs/`), or when the user mentions a handoff, a spec sheet, or spec-driven delegation. Its partner skill, `conduct`, from the same repository, covers delegating to the agent's own native subagents while keeping the orchestrator's context small; load both.
 ---
 
 # Handoff
@@ -23,11 +23,18 @@ taught its agents:
 The spec is self-contained. It carries its own implementer contract, so any agent in any tool can
 execute it from a single message, with or without this skill installed.
 
+**Its partner, `conduct`.** SpecBaton ships two skills meant to be used together. `conduct` runs
+the session: it keeps the orchestrator's context for decisions, so the session lasts, and sends
+investigation, implementation and review to the agent's own subagents. `handoff` takes over when
+the work goes to another vendor's model, to a session the user watches, or needs a trail of
+spec, report and review. An orchestrator that has native subagents loads both.
+
 ## Pick your role
 
 | You are asked to… | Role | Read |
 | :-- | :-- | :-- |
 | orchestrate: delegate, dispatch, review (start here) | orchestrator | `references/orchestrating.md` |
+| delegate to your own subagents, keeping your context small | orchestrator | the `conduct` skill |
 | write a spec, plan work for another agent | orchestrator | `references/writing-specs.md` |
 | implement a handoff / `spec.md` | implementer | `references/implementing.md` |
 | review what an agent delivered against a spec | orchestrator | `references/reviewing.md` |
