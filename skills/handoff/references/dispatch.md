@@ -46,10 +46,10 @@ approving another agent's prompts. Ask the user to attach, confirm, and detach w
 
 agy can drop the `-i` brief on any launch: after the user answers the trust prompt (verified on
 agy 1.5.9), or when a "what's new" banner appears, even in a trusted folder (seen in three of four
-launches in one wave). Within about 90 seconds, check that the spec shows `status: implementing`. If the pane shows the banner,
-send Escape; if it shows an empty prompt, send the brief again as described under "Next round". To
-check whether a folder is trusted, read `trustedWorkspaces`; do not grep the tmux pane, because
-its scrollback keeps the old prompt text after it was answered.
+launches in one wave). Within about 90 seconds, check that the spec shows `status: implementing`.
+If the pane shows the banner, send Escape; if it shows an empty prompt, send the brief again as
+described under "Next round". To check whether a folder is trusted, read `trustedWorkspaces`; do
+not grep the tmux pane, because its scrollback keeps the old prompt text after it was answered.
 
 - Paths outside the workspace: agy asks before touching files outside the folder it started in.
   Pass each extra folder up front with `--add-dir`: the project's `.agents/` folder, which holds
@@ -74,20 +74,24 @@ its scrollback keeps the old prompt text after it was answered.
 Unattended alternative (no live view): `agy -p "<brief>" --model … --mode auto --output-format json`
 returns a `conversation_id`; resume a later round with `--conversation <id>`.
 
-Permissions (verified on agy 1.5.8):
+Permissions (verified on agy 1.5.8). How much the implementer may run without asking is the
+owner's decision, made by the owner and recorded in the setup file. Never change agy's permission
+settings yourself, and never widen them to get a run through: when a run stalls on prompts, tell
+the owner. What agy offers, from narrowest to widest:
 
-- `--mode auto` alone still escalates every command outside a built-in safe list (`git status`,
-  `git log`, `cat`, `head`, …); `rg`, `uv run`, `python3` and `docker` were all escalated. In
-  interactive mode that is a prompt the human must answer; in print mode it is a denial that ends
-  the run (empty response plus a `denied_actions` list).
-- Setting `"toolPermission": "always-proceed"` in `~/.gemini/antigravity-cli/settings.json` (or via
-  `/settings`) lets every tool call proceed without prompting, interactive and print mode alike.
-  This is the setting for hands-off runs. It also means nothing stops a command that touches the
-  live system, so keep the spec's rules explicit and verify them afterwards against a baseline.
-- Narrower alternative: `permissions.allow` prefix rules (`command(git status)`); chained commands
-  (`&&`, `;`, `$()`) do not ride along on an allowed prefix.
-- Do not open `/settings` inside a working session: it ends the agent's turn and the session waits
-  idle until it receives a new message.
+- `--mode auto` alone still asks before every command outside a built-in safe list (`git status`,
+  `git log`, `cat`, `head`, …); `rg`, `uv run`, `python3` and `docker` were all asked about. In
+  interactive mode the human answers each prompt; in print mode it is a denial that ends the run
+  (empty response plus a `denied_actions` list).
+- `permissions.allow` prefix rules (`command(git status)`) admit the commands they name. Chained
+  commands (`&&`, `;`, `$()`) do not ride along on an allowed prefix.
+- agy's `toolPermission` setting has a value that asks about nothing. An owner who chooses it
+  has no prompt left between the implementer and the machine: the spec's explicit rules, and
+  your check against the baseline afterwards, are then the only safeguards, so apply both in
+  full.
+
+Whatever the setting, never open `/settings` inside the implementer's session: it ends the
+agent's turn, and the session waits idle until it receives a new message.
 
 Environment: agy's shell has no `XDG_RUNTIME_DIR`. Give it in the spec when user-systemd
 experiments are allowed.

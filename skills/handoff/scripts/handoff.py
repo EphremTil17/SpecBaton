@@ -18,7 +18,7 @@ from pathlib import Path
 
 # The release this file belongs to. Keep it equal to `version` in pyproject.toml and to the git
 # tag `v<version>`; docs/versioning.md has the release steps.
-__version__ = "0.9.0"
+__version__ = "0.9.1"
 
 SKILL_DIR = Path(__file__).resolve().parent.parent
 TEMPLATES = SKILL_DIR / "resources"

@@ -5,6 +5,7 @@ cut a release.
 
 | Release | Date | About |
 | :-- | :-- | :-- |
+| [v0.9.1](v0.9.1.md) | 2026-12-10 | the dispatch guide lists agy's permission options without recommending one; the choice is the owner's |
 | [v0.9.0](v0.9.0.md) | 2026-12-10 | `conduct` improves from friction logged per machine, by suggestion only; changes reach the skills as proposals, by pull request or locally (`proposals/`) |
 | [v0.8.0](v0.8.0.md) | 2026-12-10 | a second skill, `conduct`: delegating to native subagents while keeping the orchestrator's context |
 | [v0.7.0](v0.7.0.md) | 2026-12-01 | the skill names no model or platform; a setup file per machine; install guide |
