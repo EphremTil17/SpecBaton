@@ -70,6 +70,9 @@ skills/handoff/                  the handoff skill: what an install links or cop
     models/<model>.md            per-model lessons and profile
   scripts/handoff.py             the CLI (Python 3.10+, standard library only)
   examples/                      a complete spec from a real review cycle
+proposals/                       changes proposed to the skills: the template, the rules, and
+                                 every proposal with its decision
+CONTRIBUTING.md                  how to send a proposal, by pull request or locally
 docs/                            documentation about the repository itself
   changelog/                     one file per release, with an index
   versioning.md                  the version scheme and how to cut a release
@@ -235,8 +238,9 @@ implementing model, each with a section for implementers and one for orchestrato
   recurrences of the skill's own lessons. The CLI never writes into the installed skill, so any
   install method is safe.
 - **Skill tier.** `skills/handoff/lessons/` holds the lessons that held beyond one project. A
-  project lesson gets there only by promotion: the orchestrator proposes it on a branch of this
-  repository, says why it generalizes, and the maintainer merges it or not.
+  project lesson gets there only by promotion: the orchestrator sends a proposal
+  ([CONTRIBUTING.md](CONTRIBUTING.md)), says why it generalizes, and the maintainer accepts it
+  or not.
 - `brief` sends both tiers, and `stats` adds their counts.
 - Every lesson names its domains (`general`, `security`, `backend`, `frontend`,
   `infrastructure`, `data`), and every spec names its own; `brief` sends only the implementer

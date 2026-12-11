@@ -95,5 +95,5 @@ docker run --rm -v "$PWD/.out:/etc/nginx/g:ro" nginx:1.31.8-alpine nginx -t -c /
    If the answer needs the orchestrator (a design choice, anything touching the live system),
    stop and ask under Questions instead. Edit nothing else here but `status` and `round`;
    review sees every edit made during your round.
-7. Commit your work on the branch (local commits only; never push), then set
-   `status: in-review`.
+7. Commit on the branch as you finish each part of the work, so that an interruption loses
+   little (local commits only; never push). When done, set `status: in-review`.

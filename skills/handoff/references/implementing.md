@@ -33,6 +33,8 @@ its acceptance cases and the diff, not against your summary.
 - Edit nothing else in the spec but `status` and `round`. Every other edit is listed for review.
 - Write tests for the acceptance cases at the boundary the spec names. A mock may force a fault;
   it does not prove the real dependency behaves.
+- Commit on the branch as you finish each part of the work, not only at the end (local commits;
+  never push). If you are stopped mid-way, the commit log tells your successor what is done.
 - Never deploy, restart services, push, or publish anything.
 
 ## Report

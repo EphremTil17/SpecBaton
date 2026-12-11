@@ -97,8 +97,8 @@ When delegation is not paying off, tell the user plainly.
      for its whole domain; a fact about this project goes into the project's `knowledge.md`
      instead (`reviewing.md`, "Lessons and project knowledge").
    - When a project lesson holds beyond its project, or the model's Profile needs updating,
-     propose it to the skill on a branch for the user to merge (`reviewing.md`, "Promoting a
-     lesson to the skill").
+     send a proposal to the skills' repository, with the user's agreement (`reviewing.md`,
+     "Promoting a lesson to the skill").
    - For changes requested, add each new acceptance case to the spec, then send the new brief into
      the implementer's existing session where the method allows, so the model keeps its context.
 8. **Land it yourself.** Merge, deploy and live-verify. Commit or push only when the user asks.

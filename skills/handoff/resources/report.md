@@ -40,3 +40,9 @@ them to the knowledge base itself and lists them here; an auditor only proposes 
 
 <!-- Optional. A habit that would help the next agent doing this kind of work in any project.
 The orchestrator decides what becomes a lesson. -->
+
+### Friction
+
+<!-- Optional; leave it out when there was none. A short paragraph on what in the spec, the
+brief or the process was missing, unclear or wasted your effort, and what would have helped.
+The orchestrator collects these across handoffs to improve the skills. -->

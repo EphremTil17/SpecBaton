@@ -1,7 +1,7 @@
 # Lessons: gemini-4-hydrogen-high
 
-Curated from review findings and changed only by promotion, on a branch the maintainer merges;
-the CLI never writes this file. `brief` shows the implementer section to every implementer it
+Curated from review findings and changed only by promotion, through a proposal the maintainer
+accepts; the CLI never writes this file. `brief` shows the implementer section to every implementer it
 applies to.
 
 ## Profile

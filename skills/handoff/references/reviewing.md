@@ -134,16 +134,23 @@ ones about the project into `knowledge.md`.
 beyond its project: it recurred in a second project, or you can argue why any project of its
 domains would hit it. A lesson seen once in one project stays where it is.
 
-- Never edit the installed skill in place: every agent on the machine runs it as it is.
-- In a separate worktree of the skill's repository, on a new branch, add the lesson to the
-  skill's file for its kind (or model), in your own words, under the next free skill ID, with
-  the counts it has so far. Check that it names no project, path, host or handoff number.
-- Commit on that branch, then tell the user the branch and why the lesson generalizes. The
-  user merges or discards it; never merge it yourself.
-- Once merged, remove the lesson from the project file and record it on that file's "Promoted"
-  line (`Promoted: PI3 as I33`), so it is not briefed twice and its number is never reused.
+- Never edit the installed skill: every agent on the machine runs it as it is, and a linked
+  install makes an edit live at once.
+- With the user's agreement, write a proposal of kind `lesson`, from the template in the
+  `proposals/` folder of the skills' repository, <https://github.com/EphremTil17/SpecBaton>,
+  following that folder's `README.md`: the lesson's text in your own words, its domains, its
+  audience, the counts it has so far, and why it generalizes. Check that it names no project,
+  path, host or handoff number: the repository is public.
+- Send it as a pull request that adds the file, made in a fresh clone or fork; where the setup
+  file names a local `proposals/` folder, write it there. Give the user the link or the file's
+  name. The maintainer decides, adds the lesson under the next free skill ID and releases it;
+  you never do.
+- Once a release carries it, remove the lesson from the project file and record it on that
+  file's "Promoted" line (`Promoted: PI3 as I33`), so it is not briefed twice and its number is
+  never reused.
 
-Recurrences under "Skill lessons seen here" can be folded into the skill's counts the same way.
+Recurrences under "Skill lessons seen here" are folded into the skill's counts the same way.
+A change to the method itself (a guide, a template, a command) takes the same route.
 
 **When a lesson stops helping.** The value of a lesson is that the mistake stops once the model
 is told. `stats` shows each lesson's recurrences and how many happened while the lesson was in

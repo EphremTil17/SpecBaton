@@ -41,3 +41,9 @@ remain to start a round. Leave empty if quota is not a concern. -->
 <!-- For the `conduct` skill: which model fills each tier (fast, mid, strong, strongest) and at
 what effort, which model reviews, and whether panels may include other vendors' models through
 `handoff`. -->
+
+## Proposals
+
+<!-- Optional, and only on the machine of someone who maintains the skills: the `proposals/`
+folder of their SpecBaton checkout, so that proposals are written there directly. Leave it empty
+everywhere else: orchestrators then send proposals as pull requests to the skills' repository. -->
